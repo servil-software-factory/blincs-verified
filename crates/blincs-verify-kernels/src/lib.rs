@@ -10,14 +10,14 @@
 //! Cargo feature. They were intentionally deleted and **must not be re-introduced**:
 //! - Per the Servil Software Factory Manual (Chapter 2: *never fall back — do it in the one and
 //!   only best way, or fail-stop; define contracts to have the minimum number of useful modes*),
-//!   `blake3-servil-core` runs its verified assembly kernels on supported targets or refuses
+//!   `blake3-servil-core` runs its assembly kernels on supported targets or refuses
 //!   unlisted targets at build time, with zero portable Rust fallback.
 //! - Formal verification in `verify/lean/` does not need a shipped pure-Rust fallback: Charon +
-//!   Aeneas extracts `blincs-verify` and `blincs` directly on the default build with
-//!   `blincs_verify_kernels::servil` kept abstract across [`VerifyBackend`] / [`SignBackend`] /
-//!   [`StreamHasher`], Lean 4 proves the entire BLINCS verifier and `#![no_std]` signer
-//!   parametrically for every sound backend implementation (with constructive non-vacuity
-//!   witnesses inside Lean), and `blake3-servil-core` proves its own kernels and API upstream.
+//!   Aeneas extracts `blincs-verify`, `blincs`, and `blincs_verify_kernels::servil` directly on
+//!   the default `#![no_std]` build, proving all 28 `servil.rs` methods (`VerifyBackend`,
+//!   `SignBackend`, and `StreamHasher`) against `Blake3CoreVerifySound` / `Blake3CoreSignSound`
+//!   (with constructive non-vacuity witnesses inside Lean and mathematical equivalence to
+//!   verbatim upstream `c2sp/BLAKE3/Blake3.lean`).
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -31,8 +31,9 @@ pub type DefaultStreamHasher = servil::ServilStreamHasher;
 ///
 /// Every method corresponds to an exact 7-round stock BLAKE3 compression (or fixed-arity batch of
 /// independent compressions). Lean 4.36.0 proves `VerifyingKey::verify` correct for ANY `B`
-/// satisfying this contract; [`servil::Blake3ServilBackend`] delegates to upstream
-/// `blake3-servil-core` (Z3 + Lean 4 verified).
+/// satisfying this contract and discharges it for live-extracted [`servil::Blake3ServilBackend`]
+/// against the `Blake3CoreVerifySound` contract for pinned `blake3-servil-core 0.21.0` (see
+/// `verify/README.md` for the exact cross-crate verification boundary).
 pub trait VerifyBackend {
     fn thash16_in16(key: &[u8; 32], input: &[u8; 16], counter: u64) -> [u8; 16];
     fn thash16_in32(key: &[u8; 32], input: &[u8; 32], counter: u64) -> [u8; 16];

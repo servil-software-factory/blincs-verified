@@ -4,9 +4,10 @@
   `Verifier::verify`, and `VerifierState::{new_with, update, verify_with}`).
 
   Proves that feeding ANY arbitrary partition `chunks : List (Slice Std.U8)` of a message
-  through `VerifyingKey::verifier` -> `Verifier::update*` -> `Verifier::verify` succeeds
+  through `VerifyingKey::verifier` -> `Verifier::update*` -> `Verifier::verify` (including
+  the live-extracted `crates/blincs-verify-kernels/src/servil.rs` adapter) succeeds
   (`Ok ()`) IF AND ONLY IF `BlincsSpec.verifySpec vk ctx (chunks.flatMap sliceToList) sig = true`
-  for EVERY `ServilVerifyHost` satisfying `StreamHasherSound` and `VerifyBackendSound`.
+  for EVERY `Blake3CoreVerifyHost` satisfying `Blake3CoreVerifySound`.
 
   Strictly `[propext, Classical.choice, Quot.sound]` — zero custom axioms.
 -/
@@ -16,12 +17,14 @@ import BlincsSpec
 import BackendContract
 import ShapeAndTweaksProof
 import EndToEndFlagshipProof
+import ServilVerifyProof
 
 open Aeneas Aeneas.Std Result
 open blincs_verify
 open BlincsFlagshipProof
 open BlincsShapeProof
 open BlincsEndToEndProof
+open BlincsServilVerifyProof
 
 set_option linter.concreteInstances false
 
@@ -44,25 +47,55 @@ structure StreamHasherSound {S : Type} (H : blincs_verify_kernels.StreamHasher S
     inv key bs h →
     H.finalize h ⦃ out => bytesToList out = BlincsSpec.blake3Keyed key bs ⦄
 
+private theorem servil_stream_new_keyed_spec [host : Blake3CoreVerifyHost]
+    (hCore : Blake3CoreVerifySound) (k : Array Std.U8 32#usize) :
+    blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher.new_keyed k ⦃ h =>
+      hCore.HasherSpec h (bytesToList k) [] ⦄ := by
+  unfold blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher.new_keyed
+  have hi := hCore.init_ok
+  step with hi
+  step with hCore.hasher_new_keyed k none as ⟨h, hh⟩
+  exact hh
+
+private theorem servil_stream_update_spec [host : Blake3CoreVerifyHost]
+    (hCore : Blake3CoreVerifySound) (key bs : List UInt8)
+    (h : blincs_verify_kernels.servil.ServilStreamHasher) (inp : Slice Std.U8)
+    (hinv : hCore.HasherSpec h key bs) (hlen : bs.length + inp.val.length ≤ 1024 * (2 ^ 54 - 1)) :
+    blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher.update h inp ⦃ h1 =>
+      hCore.HasherSpec h1 key (bs ++ sliceToList inp) ⦄ := by
+  unfold blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher.update
+  step with hCore.hasher_update_keyed key bs h inp hinv (by omega) as ⟨h1, back, hh1⟩
+  exact hh1
+
+private theorem servil_stream_finalize_spec [host : Blake3CoreVerifyHost]
+    (hCore : Blake3CoreVerifySound) (key bs : List UInt8)
+    (h : blincs_verify_kernels.servil.ServilStreamHasher)
+    (hinv : hCore.HasherSpec h key bs) :
+    blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher.finalize h ⦃ out =>
+      bytesToList out = BlincsSpec.blake3Keyed key bs ⦄ := by
+  unfold blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher.finalize
+  step with hCore.hasher_finalize_keyed key bs h hinv as ⟨dh, hdh⟩
+  exact hCore.hash_as_bytes_spec dh _ hdh (blake3Keyed_length _ _)
+
+/-- **Streaming Adapter Seam-Closure Theorem:** For EVERY `Blake3CoreVerifyHost` satisfying
+    `Blake3CoreVerifySound`, the LIVE-EXTRACTED `crates/blincs-verify-kernels/src/servil.rs`
+    `ServilStreamHasher` (`new_keyed`, `update`, `finalize`) satisfies `StreamHasherSound`. -/
+def rust_servil_stream_hasher_sound [host : Blake3CoreVerifyHost]
+    (hCore : Blake3CoreVerifySound) :
+    StreamHasherSound blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher :=
+  { inv := fun key bs h => hCore.HasherSpec h key bs
+    new_keyed_spec := servil_stream_new_keyed_spec hCore
+    update_spec := servil_stream_update_spec hCore
+    finalize_spec := servil_stream_finalize_spec hCore }
+
 /-- Constructive proof that `StreamHasherSound` is consistent and inhabited on
     `blincs_verify_kernels.servil.ServilStreamHasher` (strictly standard axioms). -/
 theorem stream_hasher_sound_inhabited :
     ∃ (H : blincs_verify_kernels.StreamHasher blincs_verify_kernels.servil.ServilStreamHasher),
       Nonempty (StreamHasherSound H) := by
-  let H : blincs_verify_kernels.StreamHasher blincs_verify_kernels.servil.ServilStreamHasher := {
-    new_keyed := fun k => ok { key := bytesToList k, absorbed := [] }
-    update := fun h inp => ok { h with absorbed := h.absorbed ++ sliceToList inp }
-    finalize := fun h => ok (listToByteArray 32#usize (BlincsSpec.blake3Keyed h.key h.absorbed)
-      (blake3Keyed_length _ _))
-  }
-  refine ⟨H, ⟨{
-    inv := fun key bs h => h.key = key ∧ h.absorbed = bs
-    new_keyed_spec := fun _ => by apply wp_ok; exact ⟨rfl, rfl⟩
-    update_spec := fun _ _ _ _ hinv _ => by
-      apply wp_ok; exact ⟨hinv.1, by simp [hinv.2]⟩
-    finalize_spec := fun _ _ _ hinv => by
-      apply wp_ok; rw [bytesToList_listToByteArray, hinv.1, hinv.2]
-  }⟩⟩
+  rcases blake3_core_verify_sound_inhabited with ⟨host, ⟨hCore⟩⟩
+  exact ⟨@blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher host,
+         ⟨@rust_servil_stream_hasher_sound host hCore⟩⟩
 
 @[step]
 theorem rust_verify_parsed_from_d_msg_with_spec {T : Type}
@@ -271,13 +304,13 @@ theorem rust_streaming_verifier_state_iff_spec {S T : Type}
     exact rust_verifier_state_verify_with_spec H hH B hB vk ctx sig (chunks.flatMap sliceToList) st1 hctx hst1
 
 /-- Sequentially feed an arbitrary list of chunks into public `Verifier::update`. -/
-def feedVerifier [host : ServilVerifyHost] (v : Verifier) : List (Slice Std.U8) → Result Verifier
+def feedVerifier [host : Blake3CoreVerifyHost] (v : Verifier) : List (Slice Std.U8) → Result Verifier
   | [] => ok v
   | c :: cs => do
     let v1 ← Verifier.update v c
     feedVerifier v1 cs
 
-private theorem feedVerifier_spec [host : ServilVerifyHost]
+private theorem feedVerifier_spec [host : Blake3CoreVerifyHost]
     (hH : StreamHasherSound blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher)
     (vk : VerifyingKey) (ctx sig : Slice Std.U8)
     (chunks : List (Slice Std.U8)) (absorbed : List UInt8) (v : Verifier)
@@ -304,10 +337,10 @@ private theorem feedVerifier_spec [host : ServilVerifyHost]
 
 /-- End-to-end streaming verification theorem for the ACTUAL public Rust API
     `VerifyingKey::verifier` -> `Verifier::update` (arbitrary chunk splits) -> `Verifier::verify`
-    (`ServilStreamHasher` + `Blake3ServilBackend`), for EVERY sound `ServilVerifyHost`. -/
-theorem rust_verifying_key_streaming_verifier_iff_spec [host : ServilVerifyHost]
-    (hH : StreamHasherSound blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher)
-    (hB : VerifyBackendSound blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend)
+    AND live-extracted `crates/blincs-verify-kernels/src/servil.rs`
+    (`ServilStreamHasher` + `Blake3ServilBackend`), for EVERY sound `Blake3CoreVerifyHost`. -/
+theorem rust_verifying_key_streaming_verifier_iff_spec [host : Blake3CoreVerifyHost]
+    (hCore : Blake3CoreVerifySound)
     (vk : VerifyingKey) (ctx sig : Slice Std.U8) (chunks : List (Slice Std.U8))
     (hlen : 2 + ctx.val.length + (chunks.flatMap sliceToList).length ≤ 1024 * (2 ^ 54 - 1)) :
     (do
@@ -319,6 +352,8 @@ theorem rust_verifying_key_streaming_verifier_iff_spec [host : ServilVerifyHost]
         Verifier.verify v1) ⦃ res =>
       res = core.result.Result.Ok () ↔
         BlincsSpec.verifySpec (bytesToList vk) (sliceToList ctx) (chunks.flatMap sliceToList) (sliceToList sig) = true ⦄ := by
+  let hH := rust_servil_stream_hasher_sound hCore
+  let hB := rust_servil_verify_backend_sound hCore
   have hvk_init : VerifyingKey.verifier vk ctx sig ⦃ res =>
       match res with
       | .Ok v => ctx.val.length ≤ 255 ∧ v.signature = sig ∧ VerifierStateInv hH vk ctx sig [] v.state

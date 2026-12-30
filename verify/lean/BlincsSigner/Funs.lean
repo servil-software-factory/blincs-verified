@@ -24,7 +24,7 @@ noncomputable section
 set_option linter.concreteInstances false
 namespace blincs
 
-variable [ServilSignHost]
+variable [Blake3CoreSignHost]
 
 /-- [blincs_verify::shape::{blincs_verify::shape::Shape}::rem_hi]:
     Source: 'crates/blincs-verify/src/shape.rs', lines 329:4-329:35
@@ -1239,260 +1239,682 @@ def blincs_verify.VerifyingKey.as_bytes
   (self : blincs_verify.VerifyingKey) : Result (Array Std.U8 24#usize) := do
   ok self
 
-/-- [blincs_verify::shape::N]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 4:0-4:18
-    Name pattern: [blincs_verify::shape::N]
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::StreamHasher for blincs_verify_kernels::servil::ServilStreamHasher}::finalize]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 195:4-195:34
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::StreamHasher<blincs_verify_kernels::servil::ServilStreamHasher>}::finalize]
     Visibility: public -/
-@[global_simps, irreducible, rust_const "blincs_verify::shape::N"]
-def blincs_verify.shape.N : Std.Usize := 16#usize
-
-/-- [blincs_verify::shape::KEY_LEN]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 6:0-6:24
-    Name pattern: [blincs_verify::shape::KEY_LEN]
-    Visibility: public -/
-@[global_simps, irreducible, rust_const "blincs_verify::shape::KEY_LEN"]
-def blincs_verify.shape.KEY_LEN : Std.Usize := 32#usize
-
-/-- [blincs_verify::shape::VERIFYING_KEY_LEN]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 10:0-10:34
-    Name pattern: [blincs_verify::shape::VERIFYING_KEY_LEN]
-    Visibility: public -/
-@[global_simps, irreducible, rust_const
-  "blincs_verify::shape::VERIFYING_KEY_LEN"]
-def blincs_verify.shape.VERIFYING_KEY_LEN : Std.Usize := 24#usize
-
-/-- [blincs_verify::shape::MAX_CTX_LEN]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 14:0-14:28
-    Name pattern: [blincs_verify::shape::MAX_CTX_LEN]
-    Visibility: public -/
-@[global_simps, irreducible, rust_const "blincs_verify::shape::MAX_CTX_LEN"]
-def blincs_verify.shape.MAX_CTX_LEN : Std.Usize := 255#usize
-
-/-- [blincs_verify::shape::FORS_A]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 19:0-19:23
-    Name pattern: [blincs_verify::shape::FORS_A]
-    Visibility: public -/
-@[global_simps, irreducible, rust_const "blincs_verify::shape::FORS_A"]
-def blincs_verify.shape.FORS_A : Std.Usize := 12#usize
-
-/-- [blincs_verify::shape::FORS_T]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 21:0-21:23
-    Name pattern: [blincs_verify::shape::FORS_T]
-    Visibility: public -/
-@[global_simps, irreducible, rust_const "blincs_verify::shape::FORS_T"]
-def blincs_verify.shape.FORS_T : Result Std.Usize :=
-  1#usize <<< blincs_verify.shape.FORS_A
-
-/-- [blincs_verify::shape::FORS_SECTION_LEN]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 23:0-23:33
-    Name pattern: [blincs_verify::shape::FORS_SECTION_LEN]
-    Visibility: public -/
-@[global_simps, irreducible, rust_const
-  "blincs_verify::shape::FORS_SECTION_LEN"]
-def blincs_verify.shape.FORS_SECTION_LEN : Result Std.Usize := do
-  let i ← 1#usize + blincs_verify.shape.FORS_A
-  let i1 ← blincs_verify.shape.FORS_K * i
-  i1 * blincs_verify.shape.N
-
-/-- [blincs_verify::shape::WOTS_STEPS]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 28:0-28:24
-    Name pattern: [blincs_verify::shape::WOTS_STEPS]
-    Visibility: public -/
-@[global_simps, irreducible, rust_const "blincs_verify::shape::WOTS_STEPS"]
-def blincs_verify.shape.WOTS_STEPS : Std.U8 := 4#u8
-
-/-- [blincs_verify::shape::WOTS_LEN]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 30:0-30:25
-    Name pattern: [blincs_verify::shape::WOTS_LEN]
-    Visibility: public -/
-@[global_simps, irreducible, rust_const "blincs_verify::shape::WOTS_LEN"]
-def blincs_verify.shape.WOTS_LEN : Std.Usize := 64#usize
-
-/-- [blincs_verify::shape::WOTS_LAYER_LEN]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 34:0-34:31
-    Name pattern: [blincs_verify::shape::WOTS_LAYER_LEN]
-    Visibility: public -/
-@[global_simps, irreducible, rust_const "blincs_verify::shape::WOTS_LAYER_LEN"]
-def blincs_verify.shape.WOTS_LAYER_LEN : Result Std.Usize :=
-  blincs_verify.shape.WOTS_LEN * blincs_verify.shape.N
-
-/-- [blincs_verify::shape::MAX_HT_LAYERS]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 37:0-37:30
-    Name pattern: [blincs_verify::shape::MAX_HT_LAYERS]
-    Visibility: public -/
-@[global_simps, irreducible, rust_const "blincs_verify::shape::MAX_HT_LAYERS"]
-def blincs_verify.shape.MAX_HT_LAYERS : Std.Usize := 4#usize
-
-/-- [blincs_verify::shape::MAX_LAYER_HEIGHT]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 39:0-39:30
-    Name pattern: [blincs_verify::shape::MAX_LAYER_HEIGHT]
-    Visibility: public -/
-@[global_simps, irreducible, rust_const
-  "blincs_verify::shape::MAX_LAYER_HEIGHT"]
-def blincs_verify.shape.MAX_LAYER_HEIGHT : Std.U8 := 40#u8
-
-/-- [blincs_verify::shape::MIN_TOTAL_HEIGHT]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 41:0-41:30
-    Name pattern: [blincs_verify::shape::MIN_TOTAL_HEIGHT]
-    Visibility: public -/
-@[global_simps, irreducible, rust_const
-  "blincs_verify::shape::MIN_TOTAL_HEIGHT"]
-def blincs_verify.shape.MIN_TOTAL_HEIGHT : Std.U8 := 8#u8
-
-/-- [blincs_verify::shape::MAX_TOTAL_HEIGHT]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 43:0-43:30
-    Name pattern: [blincs_verify::shape::MAX_TOTAL_HEIGHT]
-    Visibility: public -/
-@[global_simps, irreducible, rust_const
-  "blincs_verify::shape::MAX_TOTAL_HEIGHT"]
-def blincs_verify.shape.MAX_TOTAL_HEIGHT : Std.U8 := 46#u8
-
-/-- [blincs_verify::shape::BASE_HEADER_LEN]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 45:0-45:32
-    Name pattern: [blincs_verify::shape::BASE_HEADER_LEN]
-    Visibility: public -/
-@[global_simps, irreducible, rust_const
-  "blincs_verify::shape::BASE_HEADER_LEN"]
-def blincs_verify.shape.BASE_HEADER_LEN : Std.Usize := 68#usize
-
-/-- [blincs_verify::shape::EXT_HEADER_LEN]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 47:0-47:31
-    Name pattern: [blincs_verify::shape::EXT_HEADER_LEN]
-    Visibility: public -/
-@[global_simps, irreducible, rust_const "blincs_verify::shape::EXT_HEADER_LEN"]
-def blincs_verify.shape.EXT_HEADER_LEN : Std.Usize := 72#usize
-
-/-- [blincs_verify::shape::M40]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 52:0-52:18
-    Name pattern: [blincs_verify::shape::M40]
-    Visibility: public -/
-@[global_simps, irreducible, rust_const "blincs_verify::shape::M40"]
-def blincs_verify.shape.M40 : Result Std.U64 := do
-  let i ← 1#u64 <<< 40#i32
-  i - 1#u64
-
-/-- [blincs_verify::shape::hi6]:
-    Source: 'crates/blincs-verify/src/shape.rs', lines 56:0-56:31
-    Name pattern: [blincs_verify::shape::hi6]
-    Visibility: public -/
-@[rust_fun "blincs_verify::shape::hi6"]
-def blincs_verify.shape.hi6 (x : Std.U64) : Result Std.U64 := do
-  let i ← x >>> 40#i32
-  i <<< 58#i32
-
-/-- [blincs_verify::shape::t_wots_chain]:
-    Source: 'crates/blincs-verify/src/shape.rs', lines 62:0-62:74
-    Name pattern: [blincs_verify::shape::t_wots_chain]
-    Visibility: public -/
-@[rust_fun "blincs_verify::shape::t_wots_chain"]
-def blincs_verify.shape.t_wots_chain
-  (layer : Std.U8) (pos : Std.U64) (chain : Std.U8) (step : Std.U8) :
-  Result Std.U64
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::StreamHasher<blincs_verify_kernels::servil::ServilStreamHasher>}::finalize"]
+def
+  blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher.finalize
+  (self : blincs_verify_kernels.servil.ServilStreamHasher) :
+  Result (Array Std.U8 32#usize)
   := do
-  let i ← blincs_verify.shape.hi6 pos
-  let i1 ← 1#u64 <<< 54#i32
-  let i2 ← lift (i ||| i1)
-  let i3 ← lift (UScalar.cast .U64 layer)
-  let i4 ← i3 <<< 49#i32
-  let i5 ← lift (i2 ||| i4)
-  let i6 ← blincs_verify.shape.M40
-  let i7 ← lift (pos &&& i6)
-  let i8 ← i7 <<< 8#i32
-  let i9 ← lift (i5 ||| i8)
-  let i10 ← lift (UScalar.cast .U64 chain)
-  let i11 ← i10 <<< 2#i32
-  let i12 ← lift (i9 ||| i11)
-  let i13 ← lift (UScalar.cast .U64 step)
-  ok (i12 ||| i13)
+  let h ← blake3_servil_core.incremental.Hasher.finalize self
+  blake3_servil_core.Hash.as_bytes h
 
-/-- [blincs_verify::shape::t_wots_prf]:
-    Source: 'crates/blincs-verify/src/shape.rs', lines 68:0-68:61
-    Name pattern: [blincs_verify::shape::t_wots_prf]
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::StreamHasher for blincs_verify_kernels::servil::ServilStreamHasher}::update]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 190:4-190:38
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::StreamHasher<blincs_verify_kernels::servil::ServilStreamHasher>}::update]
     Visibility: public -/
-@[rust_fun "blincs_verify::shape::t_wots_prf"]
-def blincs_verify.shape.t_wots_prf
-  (layer : Std.U8) (pos : Std.U64) (pair : Std.U8) : Result Std.U64 := do
-  let i ← blincs_verify.shape.hi6 pos
-  let i1 ← 1#u64 <<< 54#i32
-  let i2 ← lift (i ||| i1)
-  let i3 ← 1#u64 <<< 51#i32
-  let i4 ← lift (i2 ||| i3)
-  let i5 ← lift (UScalar.cast .U64 layer)
-  let i6 ← i5 <<< 49#i32
-  let i7 ← lift (i4 ||| i6)
-  let i8 ← blincs_verify.shape.M40
-  let i9 ← lift (pos &&& i8)
-  let i10 ← i9 <<< 5#i32
-  let i11 ← lift (i7 ||| i10)
-  let i12 ← lift (UScalar.cast .U64 pair)
-  ok (i11 ||| i12)
-
-/-- [blincs_verify::shape::t_wots_fold]:
-    Source: 'crates/blincs-verify/src/shape.rs', lines 74:0-74:60
-    Name pattern: [blincs_verify::shape::t_wots_fold]
-    Visibility: public -/
-@[rust_fun "blincs_verify::shape::t_wots_fold"]
-def blincs_verify.shape.t_wots_fold
-  (layer : Std.U8) (pos : Std.U64) (st : Std.U8) : Result Std.U64 := do
-  let i ← blincs_verify.shape.hi6 pos
-  let i1 ← 1#u64 <<< 54#i32
-  let i2 ← lift (i ||| i1)
-  let i3 ← 2#u64 <<< 51#i32
-  let i4 ← lift (i2 ||| i3)
-  let i5 ← lift (UScalar.cast .U64 layer)
-  let i6 ← i5 <<< 49#i32
-  let i7 ← lift (i4 ||| i6)
-  let i8 ← blincs_verify.shape.M40
-  let i9 ← lift (pos &&& i8)
-  let i10 ← i9 <<< 9#i32
-  let i11 ← lift (i7 ||| i10)
-  let i12 ← lift (UScalar.cast .U64 st)
-  ok (i11 ||| i12)
-
-/-- [blincs_verify::shape::t_fors_fold]:
-    Source: 'crates/blincs-verify/src/shape.rs', lines 80:0-80:47
-    Name pattern: [blincs_verify::shape::t_fors_fold]
-    Visibility: public -/
-@[rust_fun "blincs_verify::shape::t_fors_fold"]
-def blincs_verify.shape.t_fors_fold
-  (j : Std.U64) (st : Std.U8) : Result Std.U64 := do
-  let i ← blincs_verify.shape.hi6 j
-  let i1 ← 1#u64 <<< 54#i32
-  let i2 ← lift (i ||| i1)
-  let i3 ← 3#u64 <<< 51#i32
-  let i4 ← lift (i2 ||| i3)
-  let i5 ← blincs_verify.shape.M40
-  let i6 ← lift (j &&& i5)
-  let i7 ← i6 <<< 4#i32
-  let i8 ← lift (i4 ||| i7)
-  let i9 ← lift (UScalar.cast .U64 st)
-  ok (i8 ||| i9)
-
-/-- [blincs_verify::shape::t_ht_node]:
-    Source: 'crates/blincs-verify/src/shape.rs', lines 86:0-86:74
-    Name pattern: [blincs_verify::shape::t_ht_node]
-    Visibility: public -/
-@[rust_fun "blincs_verify::shape::t_ht_node"]
-def blincs_verify.shape.t_ht_node
-  (layer : Std.U8) (tree : Std.U64) (hl : Std.U8) (h : Std.U8) (u : Std.U64) :
-  Result Std.U64
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::StreamHasher<blincs_verify_kernels::servil::ServilStreamHasher>}::update"]
+def
+  blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher.update
+  (self : blincs_verify_kernels.servil.ServilStreamHasher)
+  (input : Slice Std.U8) :
+  Result blincs_verify_kernels.servil.ServilStreamHasher
   := do
-  let i ← tree <<< hl
-  let i1 ← hl - h
-  let i2 ← 1#u64 <<< i1
-  let i3 ← i2 + u
-  let q ← lift (i ||| i3)
-  let i4 ← blincs_verify.shape.hi6 q
-  let i5 ← 1#u64 <<< 54#i32
-  let i6 ← lift (i4 ||| i5)
-  let i7 ← 4#u64 <<< 51#i32
-  let i8 ← lift (i6 ||| i7)
-  let i9 ← lift (UScalar.cast .U64 layer)
-  let i10 ← i9 <<< 40#i32
-  let i11 ← lift (i8 ||| i10)
-  let i12 ← blincs_verify.shape.M40
-  let i13 ← lift (q &&& i12)
-  ok (i11 ||| i13)
+  let (h, update_back) ←
+    blake3_servil_core.incremental.Hasher.update self input
+  let h1 := update_back h
+  ok h1
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::StreamHasher for blincs_verify_kernels::servil::ServilStreamHasher}::new_keyed]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 184:4-184:40
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::StreamHasher<blincs_verify_kernels::servil::ServilStreamHasher>}::new_keyed]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::StreamHasher<blincs_verify_kernels::servil::ServilStreamHasher>}::new_keyed"]
+def
+  blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher.new_keyed
+  (key : Array Std.U8 32#usize) :
+  Result blincs_verify_kernels.servil.ServilStreamHasher
+  := do
+  blake3_servil_core.initialize
+  let h ←
+    blake3_servil_core.incremental.Hasher.new (blake3_servil_core.Mode.Keyed
+      key) none
+  ok h
+
+/-- Trait implementation: [blincs_verify_kernels::servil::{impl blincs_verify_kernels::StreamHasher for blincs_verify_kernels::servil::ServilStreamHasher}]
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 182:0-182:40
+    Name pattern: [blincs_verify_kernels::StreamHasher<blincs_verify_kernels::servil::ServilStreamHasher>] -/
+@[reducible, rust_trait_impl
+  "blincs_verify_kernels::StreamHasher<blincs_verify_kernels::servil::ServilStreamHasher>"]
+def
+  blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher
+  : blincs_verify_kernels.StreamHasher
+  blincs_verify_kernels.servil.ServilStreamHasher := {
+  new_keyed :=
+    blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher.new_keyed
+  update :=
+    blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher.update
+  finalize :=
+    blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher.finalize
+}
+
+/-- [blincs_verify_kernels::servil::init]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 20:0-20:9
+    Name pattern: [blincs_verify_kernels::servil::init] -/
+@[rust_fun "blincs_verify_kernels::servil::init"]
+def blincs_verify_kernels.servil.init : Result Unit := do
+  blake3_servil_core.initialize
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::hash_d_msg_framed]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 149:4-149:78
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::hash_d_msg_framed]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::hash_d_msg_framed"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.hash_d_msg_framed
+  (k_msg : Array Std.U8 32#usize) (ctx : Slice Std.U8) (msg : Slice Std.U8) :
+  Result (Array Std.U8 32#usize)
+  := do
+  let i := Slice.len ctx
+  massert (i <= 255#usize)
+  blincs_verify_kernels.servil.init
+  let i1 := Slice.len ctx
+  let prefix_len ← 2#usize + i1
+  let i2 := Slice.len msg
+  let tot ← prefix_len + i2
+  if tot <= 64#usize
+  then
+    let blk := Array.repeat 64#usize 0#u8
+    let blk1 ← Array.update blk 0#usize 0#u8
+    let i3 := Slice.len ctx
+    let i4 ← lift (UScalar.cast .U8 i3)
+    let blk2 ← Array.update blk1 1#usize i4
+    let (s, index_mut_back) ←
+      core.array.Array.index_mut (core.ops.index.IndexMutSlice
+        (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) blk2
+        { start := 2#usize, «end» := prefix_len }
+    let s1 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s ctx
+    let blk3 := index_mut_back s1
+    let (s2, index_mut_back1) ←
+      core.array.Array.index_mut (core.ops.index.IndexMutSlice
+        (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) blk3
+        { start := prefix_len, «end» := tot }
+    let s3 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s2 msg
+    let c ←
+      blake3_servil_core.throughput.Compressor.new
+        (blake3_servil_core.Mode.Keyed k_msg)
+    let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+    let blk4 := index_mut_back1 s3
+    let s4 ←
+      core.array.Array.index (core.ops.index.IndexSlice
+        (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)) blk4
+        { «end» := tot }
+    let h ← blake3_servil_core.throughput.Compressor.compress_at c1 s4 0#u64
+    blake3_servil_core.Hash.as_bytes h
+  else
+    if tot <= 1024#usize
+    then
+      let buf := Array.repeat 1024#usize 0#u8
+      let buf1 ← Array.update buf 0#usize 0#u8
+      let i3 := Slice.len ctx
+      let i4 ← lift (UScalar.cast .U8 i3)
+      let buf2 ← Array.update buf1 1#usize i4
+      let (s, index_mut_back) ←
+        core.array.Array.index_mut (core.ops.index.IndexMutSlice
+          (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) buf2
+          { start := 2#usize, «end» := prefix_len }
+      let s1 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s ctx
+      let buf3 := index_mut_back s1
+      let (s2, index_mut_back1) ←
+        core.array.Array.index_mut (core.ops.index.IndexMutSlice
+          (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) buf3
+          { start := prefix_len, «end» := tot }
+      let s3 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s2 msg
+      let th ←
+        blake3_servil_core.throughput.TreeHasher.new
+          (blake3_servil_core.Mode.Keyed k_msg)
+      let th1 ← blake3_servil_core.throughput.TreeHasher.on_this_core th
+      let buf4 := index_mut_back1 s3
+      let s4 ←
+        core.array.Array.index (core.ops.index.IndexSlice
+          (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)) buf4
+          { «end» := tot }
+      let h ← blake3_servil_core.throughput.TreeHasher.hash th1 s4
+      blake3_servil_core.Hash.as_bytes h
+    else
+      let i3 ← lift (UScalar.cast .U64 tot)
+      let h ←
+        blake3_servil_core.incremental.Hasher.new
+          (blake3_servil_core.Mode.Keyed k_msg) (some i3)
+      let i4 := Slice.len ctx
+      let i5 ← lift (UScalar.cast .U8 i4)
+      let s ← lift (Array.to_slice (Array.make 2#usize [ 0#u8, i5 ]))
+      let (h1, update_back) ←
+        blake3_servil_core.incremental.Hasher.update h s
+      let h2 := update_back h1
+      let (h3, update_back1) ←
+        blake3_servil_core.incremental.Hasher.update h2 ctx
+      let h4 := update_back1 h3
+      let (h5, update_back2) ←
+        blake3_servil_core.incremental.Hasher.update h4 msg
+      let h6 := update_back2 h5
+      let h7 ← blake3_servil_core.incremental.Hasher.finalize h6
+      blake3_servil_core.Hash.as_bytes h7
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash16_quad16_x4]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 140:4-140:98
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_quad16_x4]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_quad16_x4"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_quad16_x4
+  (key : Array Std.U8 32#usize)
+  (mid16 : Array (Array Std.U8 16#usize) 16#usize)
+  (ctrs : Array Std.U64 4#usize) :
+  Result (Array (Array Std.U8 16#usize) 4#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let s ← lift (Array.to_slice mid16)
+  let s1 ← core.slice.SliceArray.as_flattened s
+  let (quads, _) ← core.slice.Slice.as_chunks 64#usize s1
+  let a := Array.repeat 16#usize 0#u8
+  let out := Array.repeat 4#usize a
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s2 ←
+    core.slice.index.Slice.index (core.slice.index.SliceIndexRangeToUsizeSlice
+      (Array Std.U8 64#usize)) quads { «end» := 4#usize }
+  let s3 ← lift (Array.to_slice ctrs)
+  let (s4, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s5 ←
+    blake3_servil_core.throughput.Compressor.compress_many_at_trunc16 c1 s2 s3
+      s4
+  ok (to_slice_mut_back s5)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash16_quad64_x16]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 131:4-131:100
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_quad64_x16]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_quad64_x16"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_quad64_x16
+  (key : Array Std.U8 32#usize) (ends : Array (Array Std.U8 16#usize) 64#usize)
+  (ctrs : Array Std.U64 16#usize) :
+  Result (Array (Array Std.U8 16#usize) 16#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let s ← lift (Array.to_slice ends)
+  let s1 ← core.slice.SliceArray.as_flattened s
+  let (quads, _) ← core.slice.Slice.as_chunks 64#usize s1
+  let a := Array.repeat 16#usize 0#u8
+  let out := Array.repeat 16#usize a
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s2 ←
+    core.slice.index.Slice.index (core.slice.index.SliceIndexRangeToUsizeSlice
+      (Array Std.U8 64#usize)) quads { «end» := 16#usize }
+  let s3 ← lift (Array.to_slice ctrs)
+  let (s4, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s5 ←
+    blake3_servil_core.throughput.Compressor.compress_many_at_trunc16 c1 s2 s3
+      s4
+  ok (to_slice_mut_back s5)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash16_in16_x23]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 123:4-123:100
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in16_x23]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in16_x23"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in16_x23
+  (key : Array Std.U8 32#usize)
+  (inputs : Array (Array Std.U8 16#usize) 23#usize)
+  (ctrs : Array Std.U64 23#usize) :
+  Result (Array (Array Std.U8 16#usize) 23#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let a := Array.repeat 16#usize 0#u8
+  let out := Array.repeat 23#usize a
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice inputs)
+  let s1 ← lift (Array.to_slice ctrs)
+  let (s2, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s3 ←
+    blake3_servil_core.throughput.Compressor.compress_many_at_trunc16 c1 s s1
+      s2
+  ok (to_slice_mut_back s3)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash16_in16_x22]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 115:4-115:100
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in16_x22]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in16_x22"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in16_x22
+  (key : Array Std.U8 32#usize)
+  (inputs : Array (Array Std.U8 16#usize) 22#usize)
+  (ctrs : Array Std.U64 22#usize) :
+  Result (Array (Array Std.U8 16#usize) 22#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let a := Array.repeat 16#usize 0#u8
+  let out := Array.repeat 22#usize a
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice inputs)
+  let s1 ← lift (Array.to_slice ctrs)
+  let (s2, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s3 ←
+    blake3_servil_core.throughput.Compressor.compress_many_at_trunc16 c1 s s1
+      s2
+  ok (to_slice_mut_back s3)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash16_in32_x11]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 107:4-107:100
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in32_x11]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in32_x11"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in32_x11
+  (key : Array Std.U8 32#usize)
+  (inputs : Array (Array Std.U8 32#usize) 11#usize)
+  (ctrs : Array Std.U64 11#usize) :
+  Result (Array (Array Std.U8 16#usize) 11#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let a := Array.repeat 16#usize 0#u8
+  let out := Array.repeat 11#usize a
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice inputs)
+  let s1 ← lift (Array.to_slice ctrs)
+  let (s2, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s3 ←
+    blake3_servil_core.throughput.Compressor.compress_many_at_trunc16 c1 s s1
+      s2
+  ok (to_slice_mut_back s3)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash16_in16_x11]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 99:4-99:100
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in16_x11]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in16_x11"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in16_x11
+  (key : Array Std.U8 32#usize)
+  (inputs : Array (Array Std.U8 16#usize) 11#usize)
+  (ctrs : Array Std.U64 11#usize) :
+  Result (Array (Array Std.U8 16#usize) 11#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let a := Array.repeat 16#usize 0#u8
+  let out := Array.repeat 11#usize a
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice inputs)
+  let s1 ← lift (Array.to_slice ctrs)
+  let (s2, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s3 ←
+    blake3_servil_core.throughput.Compressor.compress_many_at_trunc16 c1 s s1
+      s2
+  ok (to_slice_mut_back s3)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::ct_eq_24]: loop body 0:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 91:8-94:9
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::ct_eq_24]
+    Visibility: public -/
+@[rust_loop_body, rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::ct_eq_24"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.ct_eq_24_loop.body
+  (a : Array Std.U8 24#usize) (b : Array Std.U8 24#usize) (diff : Std.U8)
+  (i : Std.Usize) :
+  Result (ControlFlow (Std.U8 × Std.Usize) Std.U8)
+  := do
+  if i < 24#usize
+  then
+    let i1 ← Array.index_usize a i
+    let i2 ← Array.index_usize b i
+    let i3 ← lift (i1 ^^^ i2)
+    let diff1 ← lift (diff ||| i3)
+    let i4 ← i + 1#usize
+    ok (cont (diff1, i4))
+  else ok (done diff)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::ct_eq_24]: loop 0:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 91:8-94:9
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::ct_eq_24]
+    Visibility: public -/
+@[rust_loop, rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::ct_eq_24"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.ct_eq_24_loop
+  (a : Array Std.U8 24#usize) (b : Array Std.U8 24#usize) (diff : Std.U8)
+  (i : Std.Usize) :
+  Result Std.U8
+  := do
+  loop
+    (fun (diff1, i1) =>
+      blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.ct_eq_24_loop.body
+      a b diff1 i1)
+    (diff, i)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::ct_eq_24]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 88:4-88:51
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::ct_eq_24]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::ct_eq_24"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.ct_eq_24
+  (a : Array Std.U8 24#usize) (b : Array Std.U8 24#usize) : Result Bool := do
+  let diff ←
+    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.ct_eq_24_loop
+      a b 0#u8 0#usize
+  let i ← core.hint.black_box diff
+  ok (i = 0#u8)
+
+/-- [blincs_verify_kernels::servil::VK_DOMAIN]
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 14:0-14:25
+    Name pattern: [blincs_verify_kernels::servil::VK_DOMAIN] -/
+@[global_simps, irreducible, rust_const
+  "blincs_verify_kernels::servil::VK_DOMAIN"]
+def blincs_verify_kernels.servil.VK_DOMAIN : Array Std.U8 12#usize :=
+  Array.make 12#usize [
+    66#u8, 76#u8, 73#u8, 78#u8, 67#u8, 83#u8, 45#u8, 86#u8, 75#u8, 45#u8,
+    118#u8, 49#u8
+    ]
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::vk_commit_24]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 74:4-74:79
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::vk_commit_24]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::vk_commit_24"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.vk_commit_24
+  (p : Array Std.U8 32#usize) (root : Array Std.U8 16#usize)
+  (shape4 : Array Std.U8 4#usize) :
+  Result (Array Std.U8 24#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let blk := Array.repeat 64#usize 0#u8
+  let (s, index_mut_back) ←
+    core.array.Array.index_mut (core.ops.index.IndexMutSlice
+      (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) blk
+      { start := 0#usize, «end» := 12#usize }
+  let s1 ← lift (Array.to_slice blincs_verify_kernels.servil.VK_DOMAIN)
+  let s2 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s s1
+  let blk1 := index_mut_back s2
+  let (s3, index_mut_back1) ←
+    core.array.Array.index_mut (core.ops.index.IndexMutSlice
+      (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) blk1
+      { start := 12#usize, «end» := 44#usize }
+  let s4 ← lift (Array.to_slice p)
+  let s5 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s3 s4
+  let blk2 := index_mut_back1 s5
+  let (s6, index_mut_back2) ←
+    core.array.Array.index_mut (core.ops.index.IndexMutSlice
+      (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) blk2
+      { start := 44#usize, «end» := 60#usize }
+  let s7 ← lift (Array.to_slice root)
+  let s8 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s6 s7
+  let blk3 := index_mut_back2 s8
+  let (s9, index_mut_back3) ←
+    core.array.Array.index_mut (core.ops.index.IndexMutSlice
+      (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) blk3
+      { start := 60#usize, «end» := 64#usize }
+  let s10 ← lift (Array.to_slice shape4)
+  let s11 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s9 s10
+  let c ←
+    blake3_servil_core.throughput.Compressor.new blake3_servil_core.Mode.Plain
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let blk4 := index_mut_back3 s11
+  let s12 ← lift (Array.to_slice blk4)
+  let h ← blake3_servil_core.throughput.Compressor.compress_at c1 s12 0#u64
+  let full ← blake3_servil_core.Hash.as_bytes h
+  let out := Array.repeat 24#usize 0#u8
+  let (s13, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s14 ←
+    core.array.Array.index (core.ops.index.IndexSlice
+      (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)) full
+      { «end» := 24#usize }
+  let s15 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s13 s14
+  ok (to_slice_mut_back s15)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash32_in64]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 68:4-68:79
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash32_in64]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash32_in64"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash32_in64
+  (key : Array Std.U8 32#usize) (input : Array Std.U8 64#usize)
+  (counter : Std.U64) :
+  Result (Array Std.U8 32#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice input)
+  let h ← blake3_servil_core.throughput.Compressor.compress_at c1 s counter
+  blake3_servil_core.Hash.as_bytes h
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash32_in60]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 62:4-62:79
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash32_in60]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash32_in60"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash32_in60
+  (key : Array Std.U8 32#usize) (input : Array Std.U8 60#usize)
+  (counter : Std.U64) :
+  Result (Array Std.U8 32#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice input)
+  let h ← blake3_servil_core.throughput.Compressor.compress_at c1 s counter
+  blake3_servil_core.Hash.as_bytes h
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash16_in64]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 53:4-53:79
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in64]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in64"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in64
+  (key : Array Std.U8 32#usize) (input : Array Std.U8 64#usize)
+  (counter : Std.U64) :
+  Result (Array Std.U8 16#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice input)
+  let h ← blake3_servil_core.throughput.Compressor.compress_at c1 s counter
+  let full ← blake3_servil_core.Hash.as_bytes h
+  let out := Array.repeat 16#usize 0#u8
+  let (s1, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s2 ←
+    core.array.Array.index (core.ops.index.IndexSlice
+      (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)) full
+      { «end» := 16#usize }
+  let s3 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s1 s2
+  ok (to_slice_mut_back s3)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash16_in48]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 44:4-44:79
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in48]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in48"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in48
+  (key : Array Std.U8 32#usize) (input : Array Std.U8 48#usize)
+  (counter : Std.U64) :
+  Result (Array Std.U8 16#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice input)
+  let h ← blake3_servil_core.throughput.Compressor.compress_at c1 s counter
+  let full ← blake3_servil_core.Hash.as_bytes h
+  let out := Array.repeat 16#usize 0#u8
+  let (s1, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s2 ←
+    core.array.Array.index (core.ops.index.IndexSlice
+      (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)) full
+      { «end» := 16#usize }
+  let s3 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s1 s2
+  ok (to_slice_mut_back s3)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash16_in32]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 35:4-35:79
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in32]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in32"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in32
+  (key : Array Std.U8 32#usize) (input : Array Std.U8 32#usize)
+  (counter : Std.U64) :
+  Result (Array Std.U8 16#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice input)
+  let h ← blake3_servil_core.throughput.Compressor.compress_at c1 s counter
+  let full ← blake3_servil_core.Hash.as_bytes h
+  let out := Array.repeat 16#usize 0#u8
+  let (s1, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s2 ←
+    core.array.Array.index (core.ops.index.IndexSlice
+      (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)) full
+      { «end» := 16#usize }
+  let s3 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s1 s2
+  ok (to_slice_mut_back s3)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash16_in16]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 26:4-26:79
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in16]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in16"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in16
+  (key : Array Std.U8 32#usize) (input : Array Std.U8 16#usize)
+  (counter : Std.U64) :
+  Result (Array Std.U8 16#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice input)
+  let h ← blake3_servil_core.throughput.Compressor.compress_at c1 s counter
+  let full ← blake3_servil_core.Hash.as_bytes h
+  let out := Array.repeat 16#usize 0#u8
+  let (s1, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s2 ←
+    core.array.Array.index (core.ops.index.IndexSlice
+      (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)) full
+      { «end» := 16#usize }
+  let s3 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s1 s2
+  ok (to_slice_mut_back s3)
+
+/-- Trait implementation: [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}]
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 24:0-24:42
+    Name pattern: [blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>] -/
+@[reducible, rust_trait_impl
+  "blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend
+  : blincs_verify_kernels.VerifyBackend
+  blincs_verify_kernels.servil.Blake3ServilBackend := {
+  thash16_in16 :=
+    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in16
+  thash16_in32 :=
+    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in32
+  thash16_in48 :=
+    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in48
+  thash16_in64 :=
+    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in64
+  thash32_in60 :=
+    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash32_in60
+  thash32_in64 :=
+    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash32_in64
+  vk_commit_24 :=
+    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.vk_commit_24
+  ct_eq_24 :=
+    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.ct_eq_24
+  thash16_in16_x11 :=
+    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in16_x11
+  thash16_in32_x11 :=
+    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in32_x11
+  thash16_in16_x22 :=
+    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in16_x22
+  thash16_in16_x23 :=
+    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in16_x23
+  thash16_quad64_x16 :=
+    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_quad64_x16
+  thash16_quad16_x4 :=
+    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_quad16_x4
+  hash_d_msg_framed :=
+    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.hash_d_msg_framed
+}
+
+/-- [blincs_verify::shape::{blincs_verify::shape::Shape}::to_bytes]:
+    Source: 'crates/blincs-verify/src/shape.rs', lines 281:4-281:42
+    Name pattern: [blincs_verify::shape::{blincs_verify::shape::Shape}::to_bytes]
+    Visibility: public -/
+@[rust_fun "blincs_verify::shape::{blincs_verify::shape::Shape}::to_bytes"]
+def blincs_verify.shape.Shape.to_bytes
+  (self : blincs_verify.shape.Shape) : Result (Array Std.U8 4#usize) := do
+  ok self.raw
 
 /-- [blincs_verify::shape::t_kdf]:
     Source: 'crates/blincs-verify/src/shape.rs', lines 93:0-93:44
@@ -1509,86 +1931,6 @@ def blincs_verify.shape.t_kdf
   let i5 ← lift (i2 ||| i4)
   ok (i5 ||| tag)
 
-/-- [blincs_verify::shape::t_fors]:
-    Source: 'crates/blincs-verify/src/shape.rs', lines 99:0-99:66
-    Name pattern: [blincs_verify::shape::t_fors]
-    Visibility: public -/
-@[rust_fun "blincs_verify::shape::t_fors"]
-def blincs_verify.shape.t_fors
-  (role : Std.U8) (j : Std.U64) (tree : Std.U8) (low12 : Std.U16) :
-  Result Std.U64
-  := do
-  let i ← blincs_verify.shape.hi6 j
-  let i1 ← lift (UScalar.cast .U64 role)
-  let i2 ← i1 <<< 56#i32
-  let i3 ← lift (i ||| i2)
-  let i4 ← blincs_verify.shape.M40
-  let i5 ← lift (j &&& i4)
-  let i6 ← i5 <<< 16#i32
-  let i7 ← lift (i3 ||| i6)
-  let i8 ← lift (UScalar.cast .U64 tree)
-  let i9 ← i8 <<< 12#i32
-  let i10 ← lift (i7 ||| i9)
-  let i11 ← lift (UScalar.cast .U64 low12)
-  ok (i10 ||| i11)
-
-/-- [blincs_verify::shape::t_fors_prf]:
-    Source: 'crates/blincs-verify/src/shape.rs', lines 105:0-105:59
-    Name pattern: [blincs_verify::shape::t_fors_prf]
-    Visibility: public -/
-@[rust_fun "blincs_verify::shape::t_fors_prf"]
-def blincs_verify.shape.t_fors_prf
-  (j : Std.U64) (tree : Std.U8) (pair : Std.U16) : Result Std.U64 := do
-  blincs_verify.shape.t_fors 1#u8 j tree pair
-
-/-- [blincs_verify::shape::t_fors_leaf]:
-    Source: 'crates/blincs-verify/src/shape.rs', lines 111:0-111:60
-    Name pattern: [blincs_verify::shape::t_fors_leaf]
-    Visibility: public -/
-@[rust_fun "blincs_verify::shape::t_fors_leaf"]
-def blincs_verify.shape.t_fors_leaf
-  (j : Std.U64) (tree : Std.U8) (leaf : Std.U16) : Result Std.U64 := do
-  blincs_verify.shape.t_fors 2#u8 j tree leaf
-
-/-- [blincs_verify::shape::t_fors_node]:
-    Source: 'crates/blincs-verify/src/shape.rs', lines 117:0-117:64
-    Name pattern: [blincs_verify::shape::t_fors_node]
-    Visibility: public -/
-@[rust_fun "blincs_verify::shape::t_fors_node"]
-def blincs_verify.shape.t_fors_node
-  (j : Std.U64) (tree : Std.U8) (h : Std.U8) (u : Std.U16) :
-  Result Std.U64
-  := do
-  let i ← lift (UScalar.cast .U8 blincs_verify.shape.FORS_A)
-  let i1 ← i - h
-  let i2 ← 1#u16 <<< i1
-  let i3 ← i2 + u
-  blincs_verify.shape.t_fors 3#u8 j tree i3
-
-/-- [blincs_verify::shape::T_H_MSG_X]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 122:0-122:24
-    Name pattern: [blincs_verify::shape::T_H_MSG_X]
-    Visibility: public -/
-@[global_simps, irreducible, rust_const "blincs_verify::shape::T_H_MSG_X"]
-def blincs_verify.shape.T_H_MSG_X : Result Std.U64 :=
-  blincs_verify.shape.t_kdf 1#u8 0#u64
-
-/-- [blincs_verify::shape::T_H_SALT_OUT]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 123:0-123:27
-    Name pattern: [blincs_verify::shape::T_H_SALT_OUT]
-    Visibility: public -/
-@[global_simps, irreducible, rust_const "blincs_verify::shape::T_H_SALT_OUT"]
-def blincs_verify.shape.T_H_SALT_OUT : Result Std.U64 :=
-  blincs_verify.shape.t_kdf 2#u8 0#u64
-
-/-- [blincs_verify::shape::T_H_SALT_IN]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 124:0-124:26
-    Name pattern: [blincs_verify::shape::T_H_SALT_IN]
-    Visibility: public -/
-@[global_simps, irreducible, rust_const "blincs_verify::shape::T_H_SALT_IN"]
-def blincs_verify.shape.T_H_SALT_IN : Result Std.U64 :=
-  blincs_verify.shape.t_kdf 3#u8 0#u64
-
 /-- [blincs_verify::shape::T_K_MSG]
     Source: 'crates/blincs-verify/src/shape.rs', lines 125:0-125:22
     Name pattern: [blincs_verify::shape::T_K_MSG]
@@ -1597,44 +1939,242 @@ def blincs_verify.shape.T_H_SALT_IN : Result Std.U64 :=
 def blincs_verify.shape.T_K_MSG : Result Std.U64 :=
   blincs_verify.shape.t_kdf 12#u8 0#u64
 
-/-- [blincs_verify::shape::T_SK_PRF]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 126:0-126:23
-    Name pattern: [blincs_verify::shape::T_SK_PRF]
-    Visibility: public -/
-@[global_simps, irreducible, rust_const "blincs_verify::shape::T_SK_PRF"]
-def blincs_verify.shape.T_SK_PRF : Result Std.U64 :=
-  blincs_verify.shape.t_kdf 14#u8 0#u64
-
-/-- [blincs_verify::shape::T_SK_TREE]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 127:0-127:24
-    Name pattern: [blincs_verify::shape::T_SK_TREE]
-    Visibility: public -/
-@[global_simps, irreducible, rust_const "blincs_verify::shape::T_SK_TREE"]
-def blincs_verify.shape.T_SK_TREE : Result Std.U64 :=
-  blincs_verify.shape.t_kdf 14#u8 1#u64
-
-/-- [blincs_verify::shape::T_PK_SEED]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 128:0-128:24
-    Name pattern: [blincs_verify::shape::T_PK_SEED]
-    Visibility: public -/
-@[global_simps, irreducible, rust_const "blincs_verify::shape::T_PK_SEED"]
-def blincs_verify.shape.T_PK_SEED : Result Std.U64 :=
-  blincs_verify.shape.t_kdf 14#u8 4#u64
-
-/-- [blincs_verify::shape::{blincs_verify::shape::Shape}::VOLATILE_10_10_14]
-    Source: 'crates/blincs-verify/src/shape.rs', lines 172:4-172:37
-    Name pattern: [blincs_verify::shape::{blincs_verify::shape::Shape}::VOLATILE_10_10_14]
+/-- [blincs_verify::shape::VERIFYING_KEY_LEN]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 10:0-10:34
+    Name pattern: [blincs_verify::shape::VERIFYING_KEY_LEN]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
-  "blincs_verify::shape::{blincs_verify::shape::Shape}::VOLATILE_10_10_14"]
-def blincs_verify.shape.Shape.VOLATILE_10_10_14 : blincs_verify.shape.Shape :=
-  {
-    raw := (Array.make 4#usize [ 42#u8, 138#u8, 3#u8, 8#u8 ]),
-    d := 3#u8,
-    heights := (Array.make 4#usize [ 10#u8, 10#u8, 14#u8, 0#u8 ]),
-    total_height := 34#u8,
-    has_e_hi := false
-  }
+  "blincs_verify::shape::VERIFYING_KEY_LEN"]
+def blincs_verify.shape.VERIFYING_KEY_LEN : Std.Usize := 24#usize
+
+/-- [blincs_verify::verified_path::derive_k_msg_with]: loop body 0:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 127:4-130:5
+    Name pattern: [blincs_verify::verified_path::derive_k_msg_with]
+    Visibility: public -/
+@[rust_loop_body, rust_fun "blincs_verify::verified_path::derive_k_msg_with"]
+def blincs_verify.verified_path.derive_k_msg_with_loop0.body
+  (r : Array Std.U8 32#usize) (msg60 : Array Std.U8 60#usize) (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 60#usize) × Std.Usize) (Array Std.U8
+    60#usize))
+  := do
+  if i < 28#usize
+  then
+    let i1 ← Array.index_usize r i
+    let a ← Array.update msg60 i i1
+    let i2 ← i + 1#usize
+    ok (cont (a, i2))
+  else ok (done msg60)
+
+/-- [blincs_verify::verified_path::derive_k_msg_with]: loop 0:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 127:4-130:5
+    Name pattern: [blincs_verify::verified_path::derive_k_msg_with]
+    Visibility: public -/
+@[rust_loop, rust_fun "blincs_verify::verified_path::derive_k_msg_with"]
+def blincs_verify.verified_path.derive_k_msg_with_loop0
+  (r : Array Std.U8 32#usize) (msg60 : Array Std.U8 60#usize) (i : Std.Usize) :
+  Result (Array Std.U8 60#usize)
+  := do
+  loop
+    (fun (msg601, i1) =>
+      blincs_verify.verified_path.derive_k_msg_with_loop0.body r msg601 i1)
+    (msg60, i)
+
+/-- [blincs_verify::verified_path::derive_k_msg_with]: loop body 1:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 132:4-135:5
+    Name pattern: [blincs_verify::verified_path::derive_k_msg_with]
+    Visibility: public -/
+@[rust_loop_body, rust_fun "blincs_verify::verified_path::derive_k_msg_with"]
+def blincs_verify.verified_path.derive_k_msg_with_loop1.body
+  (vk : Array Std.U8 24#usize) (msg60 : Array Std.U8 60#usize) (j : Std.Usize)
+  :
+  Result (ControlFlow ((Array Std.U8 60#usize) × Std.Usize) (Array Std.U8
+    60#usize))
+  := do
+  if j < blincs_verify.shape.VERIFYING_KEY_LEN
+  then
+    let i ← Array.index_usize vk j
+    let i1 ← 28#usize + j
+    let a ← Array.update msg60 i1 i
+    let j1 ← j + 1#usize
+    ok (cont (a, j1))
+  else ok (done msg60)
+
+/-- [blincs_verify::verified_path::derive_k_msg_with]: loop 1:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 132:4-135:5
+    Name pattern: [blincs_verify::verified_path::derive_k_msg_with]
+    Visibility: public -/
+@[rust_loop, rust_fun "blincs_verify::verified_path::derive_k_msg_with"]
+def blincs_verify.verified_path.derive_k_msg_with_loop1
+  (vk : Array Std.U8 24#usize) (msg60 : Array Std.U8 60#usize) (j : Std.Usize)
+  :
+  Result (Array Std.U8 60#usize)
+  := do
+  loop
+    (fun (msg601, j1) =>
+      blincs_verify.verified_path.derive_k_msg_with_loop1.body vk msg601 j1)
+    (msg60, j)
+
+/-- [blincs_verify::verified_path::derive_k_msg_with]:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 124:0-124:150
+    Name pattern: [blincs_verify::verified_path::derive_k_msg_with]
+    Visibility: public -/
+@[rust_fun "blincs_verify::verified_path::derive_k_msg_with"]
+def blincs_verify.verified_path.derive_k_msg_with
+  {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
+  blincs_verify_kernels.VerifyBackend B) (p : Array Std.U8 32#usize)
+  (vk : Array Std.U8 24#usize) (r : Array Std.U8 32#usize)
+  (sh : blincs_verify.shape.Shape) (e_hi : Std.U32) :
+  Result (Array Std.U8 32#usize)
+  := do
+  let msg60 := Array.repeat 60#usize 0#u8
+  let msg601 ←
+    blincs_verify.verified_path.derive_k_msg_with_loop0 r msg60 0#usize
+  let msg602 ←
+    blincs_verify.verified_path.derive_k_msg_with_loop1 vk msg601 0#usize
+  let s4 ← blincs_verify.shape.Shape.to_bytes sh
+  let i ← Array.index_usize s4 0#usize
+  let msg603 ← Array.update msg602 52#usize i
+  let i1 ← Array.index_usize s4 1#usize
+  let msg604 ← Array.update msg603 53#usize i1
+  let i2 ← Array.index_usize s4 2#usize
+  let msg605 ← Array.update msg604 54#usize i2
+  let i3 ← Array.index_usize s4 3#usize
+  let msg606 ← Array.update msg605 55#usize i3
+  let eb ← lift (core.num.U32.to_le_bytes e_hi)
+  let i4 ← Array.index_usize eb 0#usize
+  let msg607 ← Array.update msg606 56#usize i4
+  let i5 ← Array.index_usize eb 1#usize
+  let msg608 ← Array.update msg607 57#usize i5
+  let i6 ← Array.index_usize eb 2#usize
+  let msg609 ← Array.update msg608 58#usize i6
+  let i7 ← Array.index_usize eb 3#usize
+  let msg6010 ← Array.update msg609 59#usize i7
+  let i8 ← blincs_verify.shape.T_K_MSG
+  blincs_verify_kernelsVerifyBackendInst.thash32_in60 p msg6010 i8
+
+/-- [blincs_verify::shape::EXT_HEADER_LEN]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 47:0-47:31
+    Name pattern: [blincs_verify::shape::EXT_HEADER_LEN]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const "blincs_verify::shape::EXT_HEADER_LEN"]
+def blincs_verify.shape.EXT_HEADER_LEN : Std.Usize := 72#usize
+
+/-- [blincs_verify::shape::BASE_HEADER_LEN]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 45:0-45:32
+    Name pattern: [blincs_verify::shape::BASE_HEADER_LEN]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const
+  "blincs_verify::shape::BASE_HEADER_LEN"]
+def blincs_verify.shape.BASE_HEADER_LEN : Std.Usize := 68#usize
+
+/-- [blincs_verify::shape::{blincs_verify::shape::Shape}::header_len]:
+    Source: 'crates/blincs-verify/src/shape.rs', lines 317:4-317:42
+    Name pattern: [blincs_verify::shape::{blincs_verify::shape::Shape}::header_len]
+    Visibility: public -/
+@[rust_fun "blincs_verify::shape::{blincs_verify::shape::Shape}::header_len"]
+def blincs_verify.shape.Shape.header_len
+  (self : blincs_verify.shape.Shape) : Result Std.Usize := do
+  if self.has_e_hi
+  then ok blincs_verify.shape.EXT_HEADER_LEN
+  else ok blincs_verify.shape.BASE_HEADER_LEN
+
+/-- [blincs_verify::shape::WOTS_LEN]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 30:0-30:25
+    Name pattern: [blincs_verify::shape::WOTS_LEN]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const "blincs_verify::shape::WOTS_LEN"]
+def blincs_verify.shape.WOTS_LEN : Std.Usize := 64#usize
+
+/-- [blincs_verify::shape::N]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 4:0-4:18
+    Name pattern: [blincs_verify::shape::N]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const "blincs_verify::shape::N"]
+def blincs_verify.shape.N : Std.Usize := 16#usize
+
+/-- [blincs_verify::shape::WOTS_LAYER_LEN]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 34:0-34:31
+    Name pattern: [blincs_verify::shape::WOTS_LAYER_LEN]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const "blincs_verify::shape::WOTS_LAYER_LEN"]
+def blincs_verify.shape.WOTS_LAYER_LEN : Result Std.Usize :=
+  blincs_verify.shape.WOTS_LEN * blincs_verify.shape.N
+
+/-- [blincs_verify::shape::FORS_A]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 19:0-19:23
+    Name pattern: [blincs_verify::shape::FORS_A]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const "blincs_verify::shape::FORS_A"]
+def blincs_verify.shape.FORS_A : Std.Usize := 12#usize
+
+/-- [blincs_verify::shape::FORS_SECTION_LEN]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 23:0-23:33
+    Name pattern: [blincs_verify::shape::FORS_SECTION_LEN]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const
+  "blincs_verify::shape::FORS_SECTION_LEN"]
+def blincs_verify.shape.FORS_SECTION_LEN : Result Std.Usize := do
+  let i ← 1#usize + blincs_verify.shape.FORS_A
+  let i1 ← blincs_verify.shape.FORS_K * i
+  i1 * blincs_verify.shape.N
+
+/-- [blincs_verify::shape::{blincs_verify::shape::Shape}::sig_len]:
+    Source: 'crates/blincs-verify/src/shape.rs', lines 323:4-323:39
+    Name pattern: [blincs_verify::shape::{blincs_verify::shape::Shape}::sig_len]
+    Visibility: public -/
+@[rust_fun "blincs_verify::shape::{blincs_verify::shape::Shape}::sig_len"]
+def blincs_verify.shape.Shape.sig_len
+  (self : blincs_verify.shape.Shape) : Result Std.Usize := do
+  let i ← blincs_verify.shape.Shape.header_len self
+  let i1 ← blincs_verify.shape.FORS_SECTION_LEN
+  let i2 ← i + i1
+  let i3 ← lift (UScalar.cast .Usize self.d)
+  let i4 ← blincs_verify.shape.WOTS_LAYER_LEN
+  let i5 ← i3 * i4
+  let i6 ← i2 + i5
+  let i7 ← lift (UScalar.cast .Usize self.total_height)
+  let i8 ← i7 * blincs_verify.shape.N
+  i6 + i8
+
+/-- [blincs_verify::shape::{blincs_verify::shape::Shape}::has_e_hi]:
+    Source: 'crates/blincs-verify/src/shape.rs', lines 311:4-311:39
+    Name pattern: [blincs_verify::shape::{blincs_verify::shape::Shape}::has_e_hi]
+    Visibility: public -/
+@[rust_fun "blincs_verify::shape::{blincs_verify::shape::Shape}::has_e_hi"]
+def blincs_verify.shape.Shape.impl.has_e_hi
+  (self : blincs_verify.shape.Shape) : Result Bool := do
+  ok self.has_e_hi
+
+/-- [blincs_verify::shape::MAX_TOTAL_HEIGHT]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 43:0-43:30
+    Name pattern: [blincs_verify::shape::MAX_TOTAL_HEIGHT]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const
+  "blincs_verify::shape::MAX_TOTAL_HEIGHT"]
+def blincs_verify.shape.MAX_TOTAL_HEIGHT : Std.U8 := 46#u8
+
+/-- [blincs_verify::shape::MIN_TOTAL_HEIGHT]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 41:0-41:30
+    Name pattern: [blincs_verify::shape::MIN_TOTAL_HEIGHT]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const
+  "blincs_verify::shape::MIN_TOTAL_HEIGHT"]
+def blincs_verify.shape.MIN_TOTAL_HEIGHT : Std.U8 := 8#u8
+
+/-- [blincs_verify::shape::MAX_LAYER_HEIGHT]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 39:0-39:30
+    Name pattern: [blincs_verify::shape::MAX_LAYER_HEIGHT]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const
+  "blincs_verify::shape::MAX_LAYER_HEIGHT"]
+def blincs_verify.shape.MAX_LAYER_HEIGHT : Std.U8 := 40#u8
+
+/-- [blincs_verify::shape::MAX_HT_LAYERS]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 37:0-37:30
+    Name pattern: [blincs_verify::shape::MAX_HT_LAYERS]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const "blincs_verify::shape::MAX_HT_LAYERS"]
+def blincs_verify.shape.MAX_HT_LAYERS : Std.Usize := 4#usize
 
 /-- [blincs_verify::shape::{blincs_verify::shape::Shape}::from_bytes_opt]: loop body 0:
     Source: 'crates/blincs-verify/src/shape.rs', lines 255:12-277:5
@@ -1748,73 +2288,12 @@ def blincs_verify.shape.Shape.from_bytes_opt
       (Array.make 4#usize [ i8, i11, i14, i17 ]) 0#u16 0#usize
   else ok none
 
-/-- [blincs_verify::shape::{blincs_verify::shape::Shape}::to_bytes]:
-    Source: 'crates/blincs-verify/src/shape.rs', lines 281:4-281:42
-    Name pattern: [blincs_verify::shape::{blincs_verify::shape::Shape}::to_bytes]
+/-- [blincs_verify::shape::KEY_LEN]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 6:0-6:24
+    Name pattern: [blincs_verify::shape::KEY_LEN]
     Visibility: public -/
-@[rust_fun "blincs_verify::shape::{blincs_verify::shape::Shape}::to_bytes"]
-def blincs_verify.shape.Shape.to_bytes
-  (self : blincs_verify.shape.Shape) : Result (Array Std.U8 4#usize) := do
-  ok self.raw
-
-/-- [blincs_verify::shape::{blincs_verify::shape::Shape}::layers]:
-    Source: 'crates/blincs-verify/src/shape.rs', lines 287:4-287:38
-    Name pattern: [blincs_verify::shape::{blincs_verify::shape::Shape}::layers]
-    Visibility: public -/
-@[rust_fun "blincs_verify::shape::{blincs_verify::shape::Shape}::layers"]
-def blincs_verify.shape.Shape.layers
-  (self : blincs_verify.shape.Shape) : Result Std.Usize := do
-  ok (UScalar.cast .Usize self.d)
-
-/-- [blincs_verify::shape::{blincs_verify::shape::Shape}::height]:
-    Source: 'crates/blincs-verify/src/shape.rs', lines 293:4-293:49
-    Name pattern: [blincs_verify::shape::{blincs_verify::shape::Shape}::height]
-    Visibility: public -/
-@[rust_fun "blincs_verify::shape::{blincs_verify::shape::Shape}::height"]
-def blincs_verify.shape.Shape.height
-  (self : blincs_verify.shape.Shape) (layer : Std.Usize) : Result Std.U8 := do
-  let i ← lift (UScalar.cast .Usize self.d)
-  if layer < i
-  then Array.index_usize self.heights layer
-  else ok 0#u8
-
-/-- [blincs_verify::shape::{blincs_verify::shape::Shape}::has_e_hi]:
-    Source: 'crates/blincs-verify/src/shape.rs', lines 311:4-311:39
-    Name pattern: [blincs_verify::shape::{blincs_verify::shape::Shape}::has_e_hi]
-    Visibility: public -/
-@[rust_fun "blincs_verify::shape::{blincs_verify::shape::Shape}::has_e_hi"]
-def blincs_verify.shape.Shape.impl.has_e_hi
-  (self : blincs_verify.shape.Shape) : Result Bool := do
-  ok self.has_e_hi
-
-/-- [blincs_verify::shape::{blincs_verify::shape::Shape}::header_len]:
-    Source: 'crates/blincs-verify/src/shape.rs', lines 317:4-317:42
-    Name pattern: [blincs_verify::shape::{blincs_verify::shape::Shape}::header_len]
-    Visibility: public -/
-@[rust_fun "blincs_verify::shape::{blincs_verify::shape::Shape}::header_len"]
-def blincs_verify.shape.Shape.header_len
-  (self : blincs_verify.shape.Shape) : Result Std.Usize := do
-  if self.has_e_hi
-  then ok blincs_verify.shape.EXT_HEADER_LEN
-  else ok blincs_verify.shape.BASE_HEADER_LEN
-
-/-- [blincs_verify::shape::{blincs_verify::shape::Shape}::sig_len]:
-    Source: 'crates/blincs-verify/src/shape.rs', lines 323:4-323:39
-    Name pattern: [blincs_verify::shape::{blincs_verify::shape::Shape}::sig_len]
-    Visibility: public -/
-@[rust_fun "blincs_verify::shape::{blincs_verify::shape::Shape}::sig_len"]
-def blincs_verify.shape.Shape.sig_len
-  (self : blincs_verify.shape.Shape) : Result Std.Usize := do
-  let i ← blincs_verify.shape.Shape.header_len self
-  let i1 ← blincs_verify.shape.FORS_SECTION_LEN
-  let i2 ← i + i1
-  let i3 ← lift (UScalar.cast .Usize self.d)
-  let i4 ← blincs_verify.shape.WOTS_LAYER_LEN
-  let i5 ← i3 * i4
-  let i6 ← i2 + i5
-  let i7 ← lift (UScalar.cast .Usize self.total_height)
-  let i8 ← i7 * blincs_verify.shape.N
-  i6 + i8
+@[global_simps, irreducible, rust_const "blincs_verify::shape::KEY_LEN"]
+def blincs_verify.shape.KEY_LEN : Std.Usize := 32#usize
 
 /-- [blincs_verify::verified_path::parse_and_validate_header]: loop body 0:
     Source: 'crates/blincs-verify/src/verified_path.rs', lines 61:4-65:5
@@ -1959,38 +2438,61 @@ def blincs_verify.verified_path.parse_and_validate_header
               p_off r_off 0#usize
           ok (some { shape := s, e_hi := 0#u32, p := p1, r := r1 })
 
-/-- [blincs_verify::verified_path::read_node16]:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 70:0-70:51
-    Name pattern: [blincs_verify::verified_path::read_node16] -/
-@[rust_fun "blincs_verify::verified_path::read_node16"]
-def blincs_verify.verified_path.read_node16
-  (slice : Slice Std.U8) (off : Std.Usize) :
-  Result (Array Std.U8 16#usize)
+/-- [blincs_verify::shape::MAX_CTX_LEN]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 14:0-14:28
+    Name pattern: [blincs_verify::shape::MAX_CTX_LEN]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const "blincs_verify::shape::MAX_CTX_LEN"]
+def blincs_verify.shape.MAX_CTX_LEN : Std.Usize := 255#usize
+
+/-- [blincs_verify::verified_path::{blincs_verify::verified_path::VerifierState<H>}::new_with]:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 531:4-531:126
+    Name pattern: [blincs_verify::verified_path::{blincs_verify::verified_path::VerifierState<@H>}::new_with]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify::verified_path::{blincs_verify::verified_path::VerifierState<@H>}::new_with"]
+def blincs_verify.verified_path.VerifierState.new_with
+  {H : Type _} {B : Type _} (blincs_verify_kernelsStreamHasherInst :
+  blincs_verify_kernels.StreamHasher H) (blincs_verify_kernelsVerifyBackendInst
+  : blincs_verify_kernels.VerifyBackend B) (vk : Array Std.U8 24#usize)
+  (ctx : Slice Std.U8) (signature : Slice Std.U8) :
+  Result (core.result.Result (blincs_verify.verified_path.VerifierState H)
+    blincs_verify.VerifyError)
   := do
-  let i ← off + blincs_verify.shape.N
-  let s ←
-    core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
-      Std.U8) slice { start := off, «end» := i }
-  let i1 ← Slice.index_usize s 0#usize
-  let i2 ← Slice.index_usize s 1#usize
-  let i3 ← Slice.index_usize s 2#usize
-  let i4 ← Slice.index_usize s 3#usize
-  let i5 ← Slice.index_usize s 4#usize
-  let i6 ← Slice.index_usize s 5#usize
-  let i7 ← Slice.index_usize s 6#usize
-  let i8 ← Slice.index_usize s 7#usize
-  let i9 ← Slice.index_usize s 8#usize
-  let i10 ← Slice.index_usize s 9#usize
-  let i11 ← Slice.index_usize s 10#usize
-  let i12 ← Slice.index_usize s 11#usize
-  let i13 ← Slice.index_usize s 12#usize
-  let i14 ← Slice.index_usize s 13#usize
-  let i15 ← Slice.index_usize s 14#usize
-  let i16 ← Slice.index_usize s 15#usize
-  ok
-    (Array.make 16#usize [
-      i1, i2, i3, i4, i5, i6, i7, i8, i9, i10, i11, i12, i13, i14, i15, i16
-      ])
+  let i := Slice.len ctx
+  if i > blincs_verify.shape.MAX_CTX_LEN
+  then ok (core.result.Result.Err blincs_verify.VerifyError.ContextTooLong)
+  else
+    let o ← blincs_verify.verified_path.parse_and_validate_header signature
+    match o with
+    | none =>
+      ok (core.result.Result.Err blincs_verify.VerifyError.InvalidHeader)
+    | some h =>
+      let k_msg ←
+        blincs_verify.verified_path.derive_k_msg_with
+          blincs_verify_kernelsVerifyBackendInst h.p vk h.r h.shape h.e_hi
+      let t ← blincs_verify_kernelsStreamHasherInst.new_keyed k_msg
+      let i1 := Slice.len ctx
+      let i2 ← lift (UScalar.cast .U8 i1)
+      let s ← lift (Array.to_slice (Array.make 2#usize [ 0#u8, i2 ]))
+      let t1 ← blincs_verify_kernelsStreamHasherInst.update t s
+      let t2 ← blincs_verify_kernelsStreamHasherInst.update t1 ctx
+      ok (core.result.Result.Ok { vk, hdr := h, hasher := t2 })
+
+/-- [blincs_verify::verified_path::{blincs_verify::verified_path::VerifierState<H>}::update]:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 549:4-549:42
+    Name pattern: [blincs_verify::verified_path::{blincs_verify::verified_path::VerifierState<@H>}::update]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify::verified_path::{blincs_verify::verified_path::VerifierState<@H>}::update"]
+def blincs_verify.verified_path.VerifierState.update
+  {H : Type _} (blincs_verify_kernelsStreamHasherInst :
+  blincs_verify_kernels.StreamHasher H)
+  (self : blincs_verify.verified_path.VerifierState H) (chunk : Slice Std.U8) :
+  Result (blincs_verify.verified_path.VerifierState H)
+  := do
+  let t ← blincs_verify_kernelsStreamHasherInst.update self.hasher chunk
+  ok { self with hasher := t }
 
 /-- [blincs_verify::verified_path::pack_pair16]:
     Source: 'crates/blincs-verify/src/verified_path.rs', lines 76:0-76:52
@@ -2038,605 +2540,275 @@ def blincs_verify.verified_path.pack_pair16
       i17, i18, i19, i20, i21, i22, i23, i24, i25, i26, i27, i28, i29, i30, i31
       ])
 
-/-- [blincs_verify::verified_path::pack_pair32]: loop body 0:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 87:4-91:5
-    Name pattern: [blincs_verify::verified_path::pack_pair32] -/
-@[rust_loop_body, rust_fun "blincs_verify::verified_path::pack_pair32"]
-def blincs_verify.verified_path.pack_pair32_loop.body
-  (a : Array Std.U8 32#usize) (b : Array Std.U8 32#usize)
-  (out : Array Std.U8 64#usize) (i : Std.Usize) :
-  Result (ControlFlow ((Array Std.U8 64#usize) × Std.Usize) (Array Std.U8
-    64#usize))
-  := do
-  if i < 32#usize
-  then
-    let i1 ← Array.index_usize a i
-    let out1 ← Array.update out i i1
-    let i2 ← Array.index_usize b i
-    let i3 ← 32#usize + i
-    let a1 ← Array.update out1 i3 i2
-    let i4 ← i + 1#usize
-    ok (cont (a1, i4))
-  else ok (done out)
-
-/-- [blincs_verify::verified_path::pack_pair32]: loop 0:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 87:4-91:5
-    Name pattern: [blincs_verify::verified_path::pack_pair32] -/
-@[rust_loop, rust_fun "blincs_verify::verified_path::pack_pair32"]
-def blincs_verify.verified_path.pack_pair32_loop
-  (a : Array Std.U8 32#usize) (b : Array Std.U8 32#usize)
-  (out : Array Std.U8 64#usize) (i : Std.Usize) :
-  Result (Array Std.U8 64#usize)
-  := do
-  loop
-    (fun (out1, i1) => blincs_verify.verified_path.pack_pair32_loop.body a b
-      out1 i1)
-    (out, i)
-
-/-- [blincs_verify::verified_path::pack_pair32]:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 84:0-84:54
-    Name pattern: [blincs_verify::verified_path::pack_pair32] -/
-@[rust_fun "blincs_verify::verified_path::pack_pair32"]
-def blincs_verify.verified_path.pack_pair32
-  (a : Array Std.U8 32#usize) (b : Array Std.U8 32#usize) :
-  Result (Array Std.U8 64#usize)
-  := do
-  let out := Array.repeat 64#usize 0#u8
-  blincs_verify.verified_path.pack_pair32_loop a b out 0#usize
-
-/-- [blincs_verify::verified_path::pack_triple16]: loop body 0:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 99:4-104:5
-    Name pattern: [blincs_verify::verified_path::pack_triple16] -/
-@[rust_loop_body, rust_fun "blincs_verify::verified_path::pack_triple16"]
-def blincs_verify.verified_path.pack_triple16_loop.body
-  (a : Array Std.U8 16#usize) (b : Array Std.U8 16#usize)
-  (c : Array Std.U8 16#usize) (out : Array Std.U8 48#usize) (i : Std.Usize) :
-  Result (ControlFlow ((Array Std.U8 48#usize) × Std.Usize) (Array Std.U8
-    48#usize))
-  := do
-  if i < blincs_verify.shape.N
-  then
-    let i1 ← Array.index_usize a i
-    let out1 ← Array.update out i i1
-    let i2 ← Array.index_usize b i
-    let i3 ← 16#usize + i
-    let out2 ← Array.update out1 i3 i2
-    let i4 ← Array.index_usize c i
-    let i5 ← 32#usize + i
-    let a1 ← Array.update out2 i5 i4
-    let i6 ← i + 1#usize
-    ok (cont (a1, i6))
-  else ok (done out)
-
-/-- [blincs_verify::verified_path::pack_triple16]: loop 0:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 99:4-104:5
-    Name pattern: [blincs_verify::verified_path::pack_triple16] -/
-@[rust_loop, rust_fun "blincs_verify::verified_path::pack_triple16"]
-def blincs_verify.verified_path.pack_triple16_loop
-  (a : Array Std.U8 16#usize) (b : Array Std.U8 16#usize)
-  (c : Array Std.U8 16#usize) (out : Array Std.U8 48#usize) (i : Std.Usize) :
-  Result (Array Std.U8 48#usize)
-  := do
-  loop
-    (fun (out1, i1) => blincs_verify.verified_path.pack_triple16_loop.body a b
-      c out1 i1)
-    (out, i)
-
-/-- [blincs_verify::verified_path::pack_triple16]:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 96:0-96:67
-    Name pattern: [blincs_verify::verified_path::pack_triple16] -/
-@[rust_fun "blincs_verify::verified_path::pack_triple16"]
-def blincs_verify.verified_path.pack_triple16
-  (a : Array Std.U8 16#usize) (b : Array Std.U8 16#usize)
-  (c : Array Std.U8 16#usize) :
-  Result (Array Std.U8 48#usize)
-  := do
-  let out := Array.repeat 48#usize 0#u8
-  blincs_verify.verified_path.pack_triple16_loop a b c out 0#usize
-
-/-- [blincs_verify::verified_path::pack_quad16]: loop body 0:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 112:4-118:5
-    Name pattern: [blincs_verify::verified_path::pack_quad16] -/
-@[rust_loop_body, rust_fun "blincs_verify::verified_path::pack_quad16"]
-def blincs_verify.verified_path.pack_quad16_loop.body
-  (a : Array Std.U8 16#usize) (b : Array Std.U8 16#usize)
-  (c : Array Std.U8 16#usize) (d : Array Std.U8 16#usize)
-  (out : Array Std.U8 64#usize) (i : Std.Usize) :
-  Result (ControlFlow ((Array Std.U8 64#usize) × Std.Usize) (Array Std.U8
-    64#usize))
-  := do
-  if i < blincs_verify.shape.N
-  then
-    let i1 ← Array.index_usize a i
-    let out1 ← Array.update out i i1
-    let i2 ← Array.index_usize b i
-    let i3 ← 16#usize + i
-    let out2 ← Array.update out1 i3 i2
-    let i4 ← Array.index_usize c i
-    let i5 ← 32#usize + i
-    let out3 ← Array.update out2 i5 i4
-    let i6 ← Array.index_usize d i
-    let i7 ← 48#usize + i
-    let a1 ← Array.update out3 i7 i6
-    let i8 ← i + 1#usize
-    ok (cont (a1, i8))
-  else ok (done out)
-
-/-- [blincs_verify::verified_path::pack_quad16]: loop 0:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 112:4-118:5
-    Name pattern: [blincs_verify::verified_path::pack_quad16] -/
-@[rust_loop, rust_fun "blincs_verify::verified_path::pack_quad16"]
-def blincs_verify.verified_path.pack_quad16_loop
-  (a : Array Std.U8 16#usize) (b : Array Std.U8 16#usize)
-  (c : Array Std.U8 16#usize) (d : Array Std.U8 16#usize)
-  (out : Array Std.U8 64#usize) (i : Std.Usize) :
-  Result (Array Std.U8 64#usize)
-  := do
-  loop
-    (fun (out1, i1) => blincs_verify.verified_path.pack_quad16_loop.body a b c
-      d out1 i1)
-    (out, i)
-
-/-- [blincs_verify::verified_path::pack_quad16]:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 109:0-109:78
-    Name pattern: [blincs_verify::verified_path::pack_quad16] -/
-@[rust_fun "blincs_verify::verified_path::pack_quad16"]
-def blincs_verify.verified_path.pack_quad16
-  (a : Array Std.U8 16#usize) (b : Array Std.U8 16#usize)
-  (c : Array Std.U8 16#usize) (d : Array Std.U8 16#usize) :
-  Result (Array Std.U8 64#usize)
-  := do
-  let out := Array.repeat 64#usize 0#u8
-  blincs_verify.verified_path.pack_quad16_loop a b c d out 0#usize
-
-/-- [blincs_verify::verified_path::derive_k_msg_with]: loop body 0:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 127:4-130:5
-    Name pattern: [blincs_verify::verified_path::derive_k_msg_with]
-    Visibility: public -/
-@[rust_loop_body, rust_fun "blincs_verify::verified_path::derive_k_msg_with"]
-def blincs_verify.verified_path.derive_k_msg_with_loop0.body
-  (r : Array Std.U8 32#usize) (msg60 : Array Std.U8 60#usize) (i : Std.Usize) :
-  Result (ControlFlow ((Array Std.U8 60#usize) × Std.Usize) (Array Std.U8
-    60#usize))
-  := do
-  if i < 28#usize
-  then
-    let i1 ← Array.index_usize r i
-    let a ← Array.update msg60 i i1
-    let i2 ← i + 1#usize
-    ok (cont (a, i2))
-  else ok (done msg60)
-
-/-- [blincs_verify::verified_path::derive_k_msg_with]: loop 0:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 127:4-130:5
-    Name pattern: [blincs_verify::verified_path::derive_k_msg_with]
-    Visibility: public -/
-@[rust_loop, rust_fun "blincs_verify::verified_path::derive_k_msg_with"]
-def blincs_verify.verified_path.derive_k_msg_with_loop0
-  (r : Array Std.U8 32#usize) (msg60 : Array Std.U8 60#usize) (i : Std.Usize) :
-  Result (Array Std.U8 60#usize)
-  := do
-  loop
-    (fun (msg601, i1) =>
-      blincs_verify.verified_path.derive_k_msg_with_loop0.body r msg601 i1)
-    (msg60, i)
-
-/-- [blincs_verify::verified_path::derive_k_msg_with]: loop body 1:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 132:4-135:5
-    Name pattern: [blincs_verify::verified_path::derive_k_msg_with]
-    Visibility: public -/
-@[rust_loop_body, rust_fun "blincs_verify::verified_path::derive_k_msg_with"]
-def blincs_verify.verified_path.derive_k_msg_with_loop1.body
-  (vk : Array Std.U8 24#usize) (msg60 : Array Std.U8 60#usize) (j : Std.Usize)
-  :
-  Result (ControlFlow ((Array Std.U8 60#usize) × Std.Usize) (Array Std.U8
-    60#usize))
-  := do
-  if j < blincs_verify.shape.VERIFYING_KEY_LEN
-  then
-    let i ← Array.index_usize vk j
-    let i1 ← 28#usize + j
-    let a ← Array.update msg60 i1 i
-    let j1 ← j + 1#usize
-    ok (cont (a, j1))
-  else ok (done msg60)
-
-/-- [blincs_verify::verified_path::derive_k_msg_with]: loop 1:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 132:4-135:5
-    Name pattern: [blincs_verify::verified_path::derive_k_msg_with]
-    Visibility: public -/
-@[rust_loop, rust_fun "blincs_verify::verified_path::derive_k_msg_with"]
-def blincs_verify.verified_path.derive_k_msg_with_loop1
-  (vk : Array Std.U8 24#usize) (msg60 : Array Std.U8 60#usize) (j : Std.Usize)
-  :
-  Result (Array Std.U8 60#usize)
-  := do
-  loop
-    (fun (msg601, j1) =>
-      blincs_verify.verified_path.derive_k_msg_with_loop1.body vk msg601 j1)
-    (msg60, j)
-
-/-- [blincs_verify::verified_path::derive_k_msg_with]:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 124:0-124:150
-    Name pattern: [blincs_verify::verified_path::derive_k_msg_with]
-    Visibility: public -/
-@[rust_fun "blincs_verify::verified_path::derive_k_msg_with"]
-def blincs_verify.verified_path.derive_k_msg_with
-  {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
-  blincs_verify_kernels.VerifyBackend B) (p : Array Std.U8 32#usize)
-  (vk : Array Std.U8 24#usize) (r : Array Std.U8 32#usize)
-  (sh : blincs_verify.shape.Shape) (e_hi : Std.U32) :
-  Result (Array Std.U8 32#usize)
-  := do
-  let msg60 := Array.repeat 60#usize 0#u8
-  let msg601 ←
-    blincs_verify.verified_path.derive_k_msg_with_loop0 r msg60 0#usize
-  let msg602 ←
-    blincs_verify.verified_path.derive_k_msg_with_loop1 vk msg601 0#usize
-  let s4 ← blincs_verify.shape.Shape.to_bytes sh
-  let i ← Array.index_usize s4 0#usize
-  let msg603 ← Array.update msg602 52#usize i
-  let i1 ← Array.index_usize s4 1#usize
-  let msg604 ← Array.update msg603 53#usize i1
-  let i2 ← Array.index_usize s4 2#usize
-  let msg605 ← Array.update msg604 54#usize i2
-  let i3 ← Array.index_usize s4 3#usize
-  let msg606 ← Array.update msg605 55#usize i3
-  let eb ← lift (core.num.U32.to_le_bytes e_hi)
-  let i4 ← Array.index_usize eb 0#usize
-  let msg607 ← Array.update msg606 56#usize i4
-  let i5 ← Array.index_usize eb 1#usize
-  let msg608 ← Array.update msg607 57#usize i5
-  let i6 ← Array.index_usize eb 2#usize
-  let msg609 ← Array.update msg608 58#usize i6
-  let i7 ← Array.index_usize eb 3#usize
-  let msg6010 ← Array.update msg609 59#usize i7
-  let i8 ← blincs_verify.shape.T_K_MSG
-  blincs_verify_kernelsVerifyBackendInst.thash32_in60 p msg6010 i8
-
-/-- [blincs_verify::verified_path::derive_x_with]:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 151:0-151:107
-    Name pattern: [blincs_verify::verified_path::derive_x_with]
-    Visibility: public -/
-@[rust_fun "blincs_verify::verified_path::derive_x_with"]
-def blincs_verify.verified_path.derive_x_with
-  {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
-  blincs_verify_kernels.VerifyBackend B) (p : Array Std.U8 32#usize)
-  (d_msg : Array Std.U8 32#usize) (r : Array Std.U8 32#usize) :
-  Result (Array Std.U8 32#usize)
-  := do
-  let blk64 ← blincs_verify.verified_path.pack_pair32 d_msg r
-  let i ← blincs_verify.shape.T_H_MSG_X
-  blincs_verify_kernelsVerifyBackendInst.thash32_in64 p blk64 i
-
-/-- [blincs_verify::verified_path::compute_vk_with]:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 158:0-158:119
-    Name pattern: [blincs_verify::verified_path::compute_vk_with]
-    Visibility: public -/
-@[rust_fun "blincs_verify::verified_path::compute_vk_with"]
-def blincs_verify.verified_path.compute_vk_with
-  {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
-  blincs_verify_kernels.VerifyBackend B) (p : Array Std.U8 32#usize)
-  (root : Array Std.U8 16#usize) (shape4 : Array Std.U8 4#usize) :
-  Result (Array Std.U8 24#usize)
-  := do
-  blincs_verify_kernelsVerifyBackendInst.vk_commit_24 p root shape4
-
-/-- [blincs_verify::verified_path::hash_d_msg_framed_with]:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 165:0-165:106
-    Name pattern: [blincs_verify::verified_path::hash_d_msg_framed_with]
-    Visibility: public -/
-@[rust_fun "blincs_verify::verified_path::hash_d_msg_framed_with"]
-def blincs_verify.verified_path.hash_d_msg_framed_with
-  {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
-  blincs_verify_kernels.VerifyBackend B) (k_msg : Array Std.U8 32#usize)
-  (ctx : Slice Std.U8) (msg : Slice Std.U8) :
-  Result (Array Std.U8 32#usize)
-  := do
-  blincs_verify_kernelsVerifyBackendInst.hash_d_msg_framed k_msg ctx msg
-
-/-- [blincs_verify::verified_path::fold11_with]:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 171:0-171:101
-    Name pattern: [blincs_verify::verified_path::fold11_with]
-    Visibility: public -/
-@[rust_fun "blincs_verify::verified_path::fold11_with"]
-def blincs_verify.verified_path.fold11_with
-  {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
-  blincs_verify_kernels.VerifyBackend B) (p : Array Std.U8 32#usize)
-  (j : Std.U64) (roots : Array (Array Std.U8 16#usize) 11#usize) :
+/-- [blincs_verify::verified_path::read_node16]:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 70:0-70:51
+    Name pattern: [blincs_verify::verified_path::read_node16] -/
+@[rust_fun "blincs_verify::verified_path::read_node16"]
+def blincs_verify.verified_path.read_node16
+  (slice : Slice Std.U8) (off : Std.Usize) :
   Result (Array Std.U8 16#usize)
   := do
-  let a ← Array.index_usize roots 0#usize
-  let a1 ← Array.index_usize roots 1#usize
-  let a2 ← Array.index_usize roots 2#usize
-  let a3 ← Array.index_usize roots 3#usize
-  let b0 ← blincs_verify.verified_path.pack_quad16 a a1 a2 a3
-  let a4 ← Array.index_usize roots 4#usize
-  let a5 ← Array.index_usize roots 5#usize
-  let a6 ← Array.index_usize roots 6#usize
-  let a7 ← Array.index_usize roots 7#usize
-  let b1 ← blincs_verify.verified_path.pack_quad16 a4 a5 a6 a7
-  let i ← blincs_verify.shape.t_fors_fold j 0#u8
-  let g0 ← blincs_verify_kernelsVerifyBackendInst.thash16_in64 p b0 i
-  let i1 ← blincs_verify.shape.t_fors_fold j 1#u8
-  let g1 ← blincs_verify_kernelsVerifyBackendInst.thash16_in64 p b1 i1
-  let a8 ← Array.index_usize roots 8#usize
-  let a9 ← Array.index_usize roots 9#usize
-  let a10 ← Array.index_usize roots 10#usize
-  let b2 ← blincs_verify.verified_path.pack_triple16 a8 a9 a10
-  let i2 ← blincs_verify.shape.t_fors_fold j 2#u8
-  let g2 ← blincs_verify_kernelsVerifyBackendInst.thash16_in48 p b2 i2
-  let top ← blincs_verify.verified_path.pack_triple16 g0 g1 g2
-  let i3 ← blincs_verify.shape.t_fors_fold j 3#u8
-  blincs_verify_kernelsVerifyBackendInst.thash16_in48 p top i3
-
-/-- [blincs_verify::verified_path::verify_fors_with]: loop body 0:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 189:4-193:5
-    Name pattern: [blincs_verify::verified_path::verify_fors_with]
-    Visibility: public -/
-@[rust_loop_body, rust_fun "blincs_verify::verified_path::verify_fors_with"]
-def blincs_verify.verified_path.verify_fors_with_loop0.body
-  (j : Std.U64) (xs : Array Std.U16 11#usize) (fors_sig : Slice Std.U8)
-  (leaves_in : Array (Array Std.U8 16#usize) 11#usize)
-  (leaf_ctrs : Array Std.U64 11#usize) (i : Std.Usize) :
-  Result (ControlFlow ((Array (Array Std.U8 16#usize) 11#usize) × (Array
-    Std.U64 11#usize) × Std.Usize) ((Array (Array Std.U8 16#usize) 11#usize)
-    × (Array Std.U64 11#usize)))
-  := do
-  if i < blincs_verify.shape.FORS_K
-  then
-    let i1 ← i * blincs_verify.shape.N
-    let a ← blincs_verify.verified_path.read_node16 fors_sig i1
-    let a1 ← Array.update leaves_in i a
-    let i2 ← lift (UScalar.cast .U8 i)
-    let i3 ← Array.index_usize xs i
-    let i4 ← blincs_verify.shape.t_fors_leaf j i2 i3
-    let a2 ← Array.update leaf_ctrs i i4
-    let i5 ← i + 1#usize
-    ok (cont (a1, a2, i5))
-  else ok (done (leaves_in, leaf_ctrs))
-
-/-- [blincs_verify::verified_path::verify_fors_with]: loop 0:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 189:4-193:5
-    Name pattern: [blincs_verify::verified_path::verify_fors_with]
-    Visibility: public -/
-@[rust_loop, rust_fun "blincs_verify::verified_path::verify_fors_with"]
-def blincs_verify.verified_path.verify_fors_with_loop0
-  (j : Std.U64) (xs : Array Std.U16 11#usize) (fors_sig : Slice Std.U8)
-  (leaves_in : Array (Array Std.U8 16#usize) 11#usize)
-  (leaf_ctrs : Array Std.U64 11#usize) (i : Std.Usize) :
-  Result ((Array (Array Std.U8 16#usize) 11#usize) × (Array Std.U64 11#usize))
-  := do
-  loop
-    (fun (leaves_in1, leaf_ctrs1, i1) =>
-      blincs_verify.verified_path.verify_fors_with_loop0.body j xs fors_sig
-      leaves_in1 leaf_ctrs1 i1)
-    (leaves_in, leaf_ctrs, i)
-
-/-- [blincs_verify::verified_path::verify_fors_with]: loop body 2:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 205:8-213:9
-    Name pattern: [blincs_verify::verified_path::verify_fors_with]
-    Visibility: public -/
-@[rust_loop_body, rust_fun "blincs_verify::verified_path::verify_fors_with"]
-def blincs_verify.verified_path.verify_fors_with_loop1_loop0.body
-  (fors_sig : Slice Std.U8) (y : Array (Array Std.U8 16#usize) 11#usize)
-  (fors_node_base : Std.U64) (heap_level : Std.U16)
-  (idx : Array Std.U16 11#usize)
-  (pairs : Array (Array Std.U8 32#usize) 11#usize)
-  (node_ctrs : Array Std.U64 11#usize) (off : Std.Usize) (t : Std.Usize) :
-  Result (ControlFlow ((Array Std.U16 11#usize) × (Array (Array Std.U8
-    32#usize) 11#usize) × (Array Std.U64 11#usize) × Std.Usize × Std.Usize)
-    ((Array Std.U16 11#usize) × (Array (Array Std.U8 32#usize) 11#usize) ×
-    (Array Std.U64 11#usize) × Std.Usize))
-  := do
-  if t < blincs_verify.shape.FORS_K
-  then
-    let sib ← blincs_verify.verified_path.read_node16 fors_sig off
-    let off1 ← off + blincs_verify.shape.N
-    let i ← Array.index_usize idx t
-    let i1 ← lift (i &&& 1#u16)
-    let (left, right) ←
-      if i1 = 0#u16
-      then do
-           let a ← Array.index_usize y t
-           ok (a, sib)
-      else do
-           let a ← Array.index_usize y t
-           ok (sib, a)
-    let a ← blincs_verify.verified_path.pack_pair16 left right
-    let a1 ← Array.update pairs t a
-    let i2 ← i >>> 1#i32
-    let idx1 ← Array.update idx t i2
-    let i3 ← lift (UScalar.cast .U64 t)
-    let i4 ← i3 <<< 12#i32
-    let i5 ← lift (fors_node_base ||| i4)
-    let i6 ← Array.index_usize idx1 t
-    let i7 ← lift (heap_level ||| i6)
-    let i8 ← lift (core.convert.num.FromU64U16.from i7)
-    let i9 ← lift (i5 ||| i8)
-    let a2 ← Array.update node_ctrs t i9
-    let t1 ← t + 1#usize
-    ok (cont (idx1, a1, a2, off1, t1))
-  else ok (done (idx, pairs, node_ctrs, off))
-
-/-- [blincs_verify::verified_path::verify_fors_with]: loop 2:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 205:8-213:9
-    Name pattern: [blincs_verify::verified_path::verify_fors_with]
-    Visibility: public -/
-@[rust_loop, rust_fun "blincs_verify::verified_path::verify_fors_with"]
-def blincs_verify.verified_path.verify_fors_with_loop1_loop0
-  (fors_sig : Slice Std.U8) (y : Array (Array Std.U8 16#usize) 11#usize)
-  (idx : Array Std.U16 11#usize)
-  (pairs : Array (Array Std.U8 32#usize) 11#usize)
-  (node_ctrs : Array Std.U64 11#usize) (fors_node_base : Std.U64)
-  (off : Std.Usize) (heap_level : Std.U16) (t : Std.Usize) :
-  Result ((Array Std.U16 11#usize) × (Array (Array Std.U8 32#usize) 11#usize)
-    × (Array Std.U64 11#usize) × Std.Usize)
-  := do
-  loop
-    (fun (idx1, pairs1, node_ctrs1, off1, t1) =>
-      blincs_verify.verified_path.verify_fors_with_loop1_loop0.body fors_sig y
-      fors_node_base heap_level idx1 pairs1 node_ctrs1 off1 t1)
-    (idx, pairs, node_ctrs, off, t)
-
-/-- [blincs_verify::verified_path::verify_fors_with]: loop body 1:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 202:4-216:5
-    Name pattern: [blincs_verify::verified_path::verify_fors_with]
-    Visibility: public -/
-@[rust_loop_body, rust_fun "blincs_verify::verified_path::verify_fors_with"]
-def blincs_verify.verified_path.verify_fors_with_loop1.body
-  {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
-  blincs_verify_kernels.VerifyBackend B) (p : Array Std.U8 32#usize)
-  (fors_sig : Slice Std.U8) (fors_node_base : Std.U64)
-  (y : Array (Array Std.U8 16#usize) 11#usize) (idx : Array Std.U16 11#usize)
-  (pairs : Array (Array Std.U8 32#usize) 11#usize)
-  (node_ctrs : Array Std.U64 11#usize) (off : Std.Usize) (h : Std.Usize) :
-  Result (ControlFlow ((Array (Array Std.U8 16#usize) 11#usize) × (Array
-    Std.U16 11#usize) × (Array (Array Std.U8 32#usize) 11#usize) × (Array
-    Std.U64 11#usize) × Std.Usize × Std.Usize) (Array (Array Std.U8 16#usize)
-    11#usize))
-  := do
-  if h <= blincs_verify.shape.FORS_A
-  then
-    let i ← blincs_verify.shape.FORS_A - h
-    let heap_level ← 1#u16 <<< i
-    let (idx1, pairs1, node_ctrs1, off1) ←
-      blincs_verify.verified_path.verify_fors_with_loop1_loop0 fors_sig y idx
-        pairs node_ctrs fors_node_base off heap_level 0#usize
-    let y1 ←
-      blincs_verify_kernelsVerifyBackendInst.thash16_in32_x11 p pairs1
-        node_ctrs1
-    let h1 ← h + 1#usize
-    ok (cont (y1, idx1, pairs1, node_ctrs1, off1, h1))
-  else ok (done y)
-
-/-- [blincs_verify::verified_path::verify_fors_with]: loop 1:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 202:4-216:5
-    Name pattern: [blincs_verify::verified_path::verify_fors_with]
-    Visibility: public -/
-@[rust_loop, rust_fun "blincs_verify::verified_path::verify_fors_with"]
-def blincs_verify.verified_path.verify_fors_with_loop1
-  {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
-  blincs_verify_kernels.VerifyBackend B) (p : Array Std.U8 32#usize)
-  (fors_sig : Slice Std.U8) (y : Array (Array Std.U8 16#usize) 11#usize)
-  (idx : Array Std.U16 11#usize)
-  (pairs : Array (Array Std.U8 32#usize) 11#usize)
-  (node_ctrs : Array Std.U64 11#usize) (fors_node_base : Std.U64)
-  (off : Std.Usize) (h : Std.Usize) :
-  Result (Array (Array Std.U8 16#usize) 11#usize)
-  := do
-  loop
-    (fun (y1, idx1, pairs1, node_ctrs1, off1, h1) =>
-      blincs_verify.verified_path.verify_fors_with_loop1.body
-      blincs_verify_kernelsVerifyBackendInst p fors_sig fors_node_base y1 idx1
-      pairs1 node_ctrs1 off1 h1)
-    (y, idx, pairs, node_ctrs, off, h)
-
-/-- [blincs_verify::verified_path::verify_fors_with]:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 184:0-184:129
-    Name pattern: [blincs_verify::verified_path::verify_fors_with]
-    Visibility: public -/
-@[rust_fun "blincs_verify::verified_path::verify_fors_with"]
-def blincs_verify.verified_path.verify_fors_with
-  {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
-  blincs_verify_kernels.VerifyBackend B) (p : Array Std.U8 32#usize)
-  (j : Std.U64) (xs : Array Std.U16 11#usize) (sig : Slice Std.U8)
-  (start_off : Std.Usize) :
-  Result (Array Std.U8 16#usize)
-  := do
-  let i ← 1#usize + blincs_verify.shape.FORS_A
-  let i1 ← blincs_verify.shape.FORS_K * i
-  let i2 ← i1 * blincs_verify.shape.N
-  let i3 ← start_off + i2
-  let fors_sig ←
+  let i ← off + blincs_verify.shape.N
+  let s ←
     core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
-      Std.U8) sig { start := start_off, «end» := i3 }
-  let a := Array.repeat 16#usize 0#u8
-  let leaves_in := Array.repeat 11#usize a
-  let leaf_ctrs := Array.repeat 11#usize 0#u64
-  let (leaves_in1, leaf_ctrs1) ←
-    blincs_verify.verified_path.verify_fors_with_loop0 j xs fors_sig leaves_in
-      leaf_ctrs 0#usize
-  let y ←
-    blincs_verify_kernelsVerifyBackendInst.thash16_in16_x11 p leaves_in1
-      leaf_ctrs1
-  let a1 := Array.repeat 32#usize 0#u8
-  let pairs := Array.repeat 11#usize a1
-  let node_ctrs := Array.repeat 11#usize 0#u64
-  let fors_node_base ← blincs_verify.shape.t_fors 3#u8 j 0#u8 0#u16
-  let off ← blincs_verify.shape.FORS_K * blincs_verify.shape.N
-  let y1 ←
-    blincs_verify.verified_path.verify_fors_with_loop1
-      blincs_verify_kernelsVerifyBackendInst p fors_sig y xs pairs node_ctrs
-      fors_node_base off 1#usize
-  blincs_verify.verified_path.fold11_with
-    blincs_verify_kernelsVerifyBackendInst p j y1
+      Std.U8) slice { start := off, «end» := i }
+  let i1 ← Slice.index_usize s 0#usize
+  let i2 ← Slice.index_usize s 1#usize
+  let i3 ← Slice.index_usize s 2#usize
+  let i4 ← Slice.index_usize s 3#usize
+  let i5 ← Slice.index_usize s 4#usize
+  let i6 ← Slice.index_usize s 5#usize
+  let i7 ← Slice.index_usize s 6#usize
+  let i8 ← Slice.index_usize s 7#usize
+  let i9 ← Slice.index_usize s 8#usize
+  let i10 ← Slice.index_usize s 9#usize
+  let i11 ← Slice.index_usize s 10#usize
+  let i12 ← Slice.index_usize s 11#usize
+  let i13 ← Slice.index_usize s 12#usize
+  let i14 ← Slice.index_usize s 13#usize
+  let i15 ← Slice.index_usize s 14#usize
+  let i16 ← Slice.index_usize s 15#usize
+  ok
+    (Array.make 16#usize [
+      i1, i2, i3, i4, i5, i6, i7, i8, i9, i10, i11, i12, i13, i14, i15, i16
+      ])
 
-/-- [blincs_verify::verified_path::quadfold64_with]: loop body 0:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 226:4-229:5
-    Name pattern: [blincs_verify::verified_path::quadfold64_with]
+/-- [blincs_verify::shape::hi6]:
+    Source: 'crates/blincs-verify/src/shape.rs', lines 56:0-56:31
+    Name pattern: [blincs_verify::shape::hi6]
     Visibility: public -/
-@[rust_loop_body, rust_fun "blincs_verify::verified_path::quadfold64_with"]
-def blincs_verify.verified_path.quadfold64_with_loop.body
-  (base : Std.U64) (ctr16 : Array Std.U64 16#usize) (q : Std.Usize) :
-  Result (ControlFlow ((Array Std.U64 16#usize) × Std.Usize) (Array Std.U64
-    16#usize))
+@[rust_fun "blincs_verify::shape::hi6"]
+def blincs_verify.shape.hi6 (x : Std.U64) : Result Std.U64 := do
+  let i ← x >>> 40#i32
+  i <<< 58#i32
+
+/-- [blincs_verify::shape::M40]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 52:0-52:18
+    Name pattern: [blincs_verify::shape::M40]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const "blincs_verify::shape::M40"]
+def blincs_verify.shape.M40 : Result Std.U64 := do
+  let i ← 1#u64 <<< 40#i32
+  i - 1#u64
+
+/-- [blincs_verify::shape::t_ht_node]:
+    Source: 'crates/blincs-verify/src/shape.rs', lines 86:0-86:74
+    Name pattern: [blincs_verify::shape::t_ht_node]
+    Visibility: public -/
+@[rust_fun "blincs_verify::shape::t_ht_node"]
+def blincs_verify.shape.t_ht_node
+  (layer : Std.U8) (tree : Std.U64) (hl : Std.U8) (h : Std.U8) (u : Std.U64) :
+  Result Std.U64
   := do
-  if q < 16#usize
-  then
-    let i ← lift (UScalar.cast .U64 q)
-    let i1 ← lift (base ||| i)
-    let a ← Array.update ctr16 q i1
-    let q1 ← q + 1#usize
-    ok (cont (a, q1))
-  else ok (done ctr16)
+  let i ← tree <<< hl
+  let i1 ← hl - h
+  let i2 ← 1#u64 <<< i1
+  let i3 ← i2 + u
+  let q ← lift (i ||| i3)
+  let i4 ← blincs_verify.shape.hi6 q
+  let i5 ← 1#u64 <<< 54#i32
+  let i6 ← lift (i4 ||| i5)
+  let i7 ← 4#u64 <<< 51#i32
+  let i8 ← lift (i6 ||| i7)
+  let i9 ← lift (UScalar.cast .U64 layer)
+  let i10 ← i9 <<< 40#i32
+  let i11 ← lift (i8 ||| i10)
+  let i12 ← blincs_verify.shape.M40
+  let i13 ← lift (q &&& i12)
+  ok (i11 ||| i13)
 
-/-- [blincs_verify::verified_path::quadfold64_with]: loop 0:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 226:4-229:5
-    Name pattern: [blincs_verify::verified_path::quadfold64_with]
+/-- [blincs_verify::verified_path::walk_ht_path_with]: loop body 0:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 445:4-452:5
+    Name pattern: [blincs_verify::verified_path::walk_ht_path_with]
     Visibility: public -/
-@[rust_loop, rust_fun "blincs_verify::verified_path::quadfold64_with"]
-def blincs_verify.verified_path.quadfold64_with_loop
-  (base : Std.U64) (ctr16 : Array Std.U64 16#usize) (q : Std.Usize) :
-  Result (Array Std.U64 16#usize)
-  := do
-  loop
-    (fun (ctr161, q1) => blincs_verify.verified_path.quadfold64_with_loop.body
-      base ctr161 q1)
-    (ctr16, q)
-
-/-- [blincs_verify::verified_path::quadfold64_with]:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 222:0-222:119
-    Name pattern: [blincs_verify::verified_path::quadfold64_with]
-    Visibility: public -/
-@[rust_fun "blincs_verify::verified_path::quadfold64_with"]
-def blincs_verify.verified_path.quadfold64_with
+@[rust_loop_body, rust_fun "blincs_verify::verified_path::walk_ht_path_with"]
+def blincs_verify.verified_path.walk_ht_path_with_loop.body
   {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
   blincs_verify_kernels.VerifyBackend B) (p : Array Std.U8 32#usize)
-  (layer : Std.U8) (pos : Std.U64)
-  (ends : Array (Array Std.U8 16#usize) 64#usize) :
+  (layer : Std.U8) (tree : Std.U64) (hl : Std.U8) (auth : Slice Std.U8)
+  (cur : Array Std.U8 16#usize) (u : Std.U64) (h : Std.U8) :
+  Result (ControlFlow ((Array Std.U8 16#usize) × Std.U64 × Std.U8) (Array
+    Std.U8 16#usize))
+  := do
+  if h <= hl
+  then
+    let i ← h - 1#u8
+    let i1 ← lift (UScalar.cast .Usize i)
+    let i2 ← i1 * blincs_verify.shape.N
+    let sib ← blincs_verify.verified_path.read_node16 auth i2
+    let i3 ← lift (u &&& 1#u64)
+    let (left, right) ← if i3 = 0#u64
+                          then ok (cur, sib)
+                          else ok (sib, cur)
+    let pair ← blincs_verify.verified_path.pack_pair16 left right
+    let u1 ← u >>> 1#i32
+    let i4 ← blincs_verify.shape.t_ht_node layer tree hl h u1
+    let cur1 ← blincs_verify_kernelsVerifyBackendInst.thash16_in32 p pair i4
+    let h1 ← h + 1#u8
+    ok (cont (cur1, u1, h1))
+  else ok (done cur)
+
+/-- [blincs_verify::verified_path::walk_ht_path_with]: loop 0:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 445:4-452:5
+    Name pattern: [blincs_verify::verified_path::walk_ht_path_with]
+    Visibility: public -/
+@[rust_loop, rust_fun "blincs_verify::verified_path::walk_ht_path_with"]
+def blincs_verify.verified_path.walk_ht_path_with_loop
+  {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
+  blincs_verify_kernels.VerifyBackend B) (p : Array Std.U8 32#usize)
+  (layer : Std.U8) (tree : Std.U64) (hl : Std.U8) (auth : Slice Std.U8)
+  (cur : Array Std.U8 16#usize) (u : Std.U64) (h : Std.U8) :
   Result (Array Std.U8 16#usize)
   := do
-  let base ← blincs_verify.shape.t_wots_fold layer pos 0#u8
-  let ctr16 := Array.repeat 16#usize 0#u64
-  let ctr161 ←
-    blincs_verify.verified_path.quadfold64_with_loop base ctr16 0#usize
-  let mid16 ←
-    blincs_verify_kernelsVerifyBackendInst.thash16_quad64_x16 p ends ctr161
-  let i ← lift (base ||| 16#u64)
-  let i1 ← lift (base ||| 17#u64)
-  let i2 ← lift (base ||| 18#u64)
-  let i3 ← lift (base ||| 19#u64)
-  let mid4 ←
-    blincs_verify_kernelsVerifyBackendInst.thash16_quad16_x4 p mid16
-      (Array.make 4#usize [ i, i1, i2, i3 ])
-  let a ← Array.index_usize mid4 0#usize
-  let a1 ← Array.index_usize mid4 1#usize
-  let a2 ← Array.index_usize mid4 2#usize
-  let a3 ← Array.index_usize mid4 3#usize
-  let root_blk ← blincs_verify.verified_path.pack_quad16 a a1 a2 a3
-  let i4 ← lift (base ||| 20#u64)
-  blincs_verify_kernelsVerifyBackendInst.thash16_in64 p root_blk i4
+  loop
+    (fun (cur1, u1, h1) =>
+      blincs_verify.verified_path.walk_ht_path_with_loop.body
+      blincs_verify_kernelsVerifyBackendInst p layer tree hl auth cur1 u1 h1)
+    (cur, u, h)
+
+/-- [blincs_verify::verified_path::walk_ht_path_with]:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 431:0-440:12
+    Name pattern: [blincs_verify::verified_path::walk_ht_path_with]
+    Visibility: public -/
+@[rust_fun "blincs_verify::verified_path::walk_ht_path_with"]
+def blincs_verify.verified_path.walk_ht_path_with
+  {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
+  blincs_verify_kernels.VerifyBackend B) (p : Array Std.U8 32#usize)
+  (leaf : Array Std.U8 16#usize) (sig : Slice Std.U8) (auth_off : Std.Usize)
+  (layer : Std.U8) (tree : Std.U64) (hl : Std.U8) (leaf_index : Std.U64) :
+  Result (Array Std.U8 16#usize)
+  := do
+  let i ← lift (UScalar.cast .Usize hl)
+  let i1 ← i * blincs_verify.shape.N
+  let i2 ← auth_off + i1
+  let auth ←
+    core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
+      Std.U8) sig { start := auth_off, «end» := i2 }
+  blincs_verify.verified_path.walk_ht_path_with_loop
+    blincs_verify_kernelsVerifyBackendInst p layer tree hl auth leaf leaf_index
+    1#u8
+
+/-- [blincs_verify::verified_path::scatter_wave4]: loop body 0:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 360:4-363:5
+    Name pattern: [blincs_verify::verified_path::scatter_wave4] -/
+@[rust_loop_body, rust_fun "blincs_verify::verified_path::scatter_wave4"]
+def blincs_verify.verified_path.scatter_wave4_loop0.body
+  (b4 : Array Std.U8 6#usize) (w_d : Array (Array Std.U8 16#usize) 23#usize)
+  (ends : Array (Array Std.U8 16#usize) 64#usize) (i4s : Std.Usize) :
+  Result (ControlFlow ((Array (Array Std.U8 16#usize) 64#usize) × Std.Usize)
+    (Array (Array Std.U8 16#usize) 64#usize))
+  := do
+  if i4s < 6#usize
+  then
+    let a ← Array.index_usize w_d i4s
+    let i ← Array.index_usize b4 i4s
+    let i1 ← lift (UScalar.cast .Usize i)
+    let a1 ← Array.update ends i1 a
+    let i4s1 ← i4s + 1#usize
+    ok (cont (a1, i4s1))
+  else ok (done ends)
+
+/-- [blincs_verify::verified_path::scatter_wave4]: loop 0:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 360:4-363:5
+    Name pattern: [blincs_verify::verified_path::scatter_wave4] -/
+@[rust_loop, rust_fun "blincs_verify::verified_path::scatter_wave4"]
+def blincs_verify.verified_path.scatter_wave4_loop0
+  (ends : Array (Array Std.U8 16#usize) 64#usize) (b4 : Array Std.U8 6#usize)
+  (w_d : Array (Array Std.U8 16#usize) 23#usize) (i4s : Std.Usize) :
+  Result (Array (Array Std.U8 16#usize) 64#usize)
+  := do
+  loop
+    (fun (ends1, i4s1) => blincs_verify.verified_path.scatter_wave4_loop0.body
+      b4 w_d ends1 i4s1)
+    (ends, i4s)
+
+/-- [blincs_verify::verified_path::scatter_wave4]: loop body 1:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 365:4-368:5
+    Name pattern: [blincs_verify::verified_path::scatter_wave4] -/
+@[rust_loop_body, rust_fun "blincs_verify::verified_path::scatter_wave4"]
+def blincs_verify.verified_path.scatter_wave4_loop1.body
+  (b2 : Array Std.U8 12#usize) (w_d : Array (Array Std.U8 16#usize) 23#usize)
+  (ends : Array (Array Std.U8 16#usize) 64#usize) (m4s : Std.Usize) :
+  Result (ControlFlow ((Array (Array Std.U8 16#usize) 64#usize) × Std.Usize)
+    (Array (Array Std.U8 16#usize) 64#usize))
+  := do
+  if m4s < 5#usize
+  then
+    let i ← 6#usize + m4s
+    let a ← Array.index_usize w_d i
+    let i1 ← 7#usize + m4s
+    let i2 ← Array.index_usize b2 i1
+    let i3 ← lift (UScalar.cast .Usize i2)
+    let a1 ← Array.update ends i3 a
+    let m4s1 ← m4s + 1#usize
+    ok (cont (a1, m4s1))
+  else ok (done ends)
+
+/-- [blincs_verify::verified_path::scatter_wave4]: loop 1:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 365:4-368:5
+    Name pattern: [blincs_verify::verified_path::scatter_wave4] -/
+@[rust_loop, rust_fun "blincs_verify::verified_path::scatter_wave4"]
+def blincs_verify.verified_path.scatter_wave4_loop1
+  (ends : Array (Array Std.U8 16#usize) 64#usize) (b2 : Array Std.U8 12#usize)
+  (w_d : Array (Array Std.U8 16#usize) 23#usize) (m4s : Std.Usize) :
+  Result (Array (Array Std.U8 16#usize) 64#usize)
+  := do
+  loop
+    (fun (ends1, m4s1) => blincs_verify.verified_path.scatter_wave4_loop1.body
+      b2 w_d ends1 m4s1)
+    (ends, m4s)
+
+/-- [blincs_verify::verified_path::scatter_wave4]: loop body 2:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 370:4-373:5
+    Name pattern: [blincs_verify::verified_path::scatter_wave4] -/
+@[rust_loop_body, rust_fun "blincs_verify::verified_path::scatter_wave4"]
+def blincs_verify.verified_path.scatter_wave4_loop2.body
+  (b1 : Array Std.U8 14#usize) (w_d : Array (Array Std.U8 16#usize) 23#usize)
+  (ends : Array (Array Std.U8 16#usize) 64#usize) (n4s : Std.Usize) :
+  Result (ControlFlow ((Array (Array Std.U8 16#usize) 64#usize) × Std.Usize)
+    (Array (Array Std.U8 16#usize) 64#usize))
+  := do
+  if n4s < 12#usize
+  then
+    let i ← 11#usize + n4s
+    let a ← Array.index_usize w_d i
+    let i1 ← 2#usize + n4s
+    let i2 ← Array.index_usize b1 i1
+    let i3 ← lift (UScalar.cast .Usize i2)
+    let a1 ← Array.update ends i3 a
+    let n4s1 ← n4s + 1#usize
+    ok (cont (a1, n4s1))
+  else ok (done ends)
+
+/-- [blincs_verify::verified_path::scatter_wave4]: loop 2:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 370:4-373:5
+    Name pattern: [blincs_verify::verified_path::scatter_wave4] -/
+@[rust_loop, rust_fun "blincs_verify::verified_path::scatter_wave4"]
+def blincs_verify.verified_path.scatter_wave4_loop2
+  (ends : Array (Array Std.U8 16#usize) 64#usize) (b1 : Array Std.U8 14#usize)
+  (w_d : Array (Array Std.U8 16#usize) 23#usize) (n4s : Std.Usize) :
+  Result (Array (Array Std.U8 16#usize) 64#usize)
+  := do
+  loop
+    (fun (ends1, n4s1) => blincs_verify.verified_path.scatter_wave4_loop2.body
+      b1 w_d ends1 n4s1)
+    (ends, n4s)
+
+/-- [blincs_verify::verified_path::scatter_wave4]:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 358:0-358:113
+    Name pattern: [blincs_verify::verified_path::scatter_wave4] -/
+@[rust_fun "blincs_verify::verified_path::scatter_wave4"]
+def blincs_verify.verified_path.scatter_wave4
+  (ends : Array (Array Std.U8 16#usize) 64#usize) (b4 : Array Std.U8 6#usize)
+  (b2 : Array Std.U8 12#usize) (b1 : Array Std.U8 14#usize)
+  (w_d : Array (Array Std.U8 16#usize) 23#usize) :
+  Result (Array (Array Std.U8 16#usize) 64#usize)
+  := do
+  let ends1 ←
+    blincs_verify.verified_path.scatter_wave4_loop0 ends b4 w_d 0#usize
+  let ends2 ←
+    blincs_verify.verified_path.scatter_wave4_loop1 ends1 b2 w_d 0#usize
+  blincs_verify.verified_path.scatter_wave4_loop2 ends2 b1 w_d 0#usize
 
 /-- [blincs_verify::verified_path::wots_ctr]:
     Source: 'crates/blincs-verify/src/verified_path.rs', lines 239:0-239:49
@@ -2649,6 +2821,374 @@ def blincs_verify.verified_path.wots_ctr
   let i2 ← lift (ch_base ||| i1)
   let i3 ← lift (UScalar.cast .U64 step)
   ok (i2 ||| i3)
+
+/-- [blincs_verify::verified_path::wots_wave4]: loop body 0:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 390:4-394:5
+    Name pattern: [blincs_verify::verified_path::wots_wave4] -/
+@[rust_loop_body, rust_fun "blincs_verify::verified_path::wots_wave4"]
+def blincs_verify.verified_path.wots_wave4_loop0.body
+  (ch_base : Std.U64) (b4 : Array Std.U8 6#usize)
+  (w_c : Array (Array Std.U8 16#usize) 22#usize)
+  (w_in : Array (Array Std.U8 16#usize) 23#usize)
+  (w_ctr : Array Std.U64 23#usize) (i4 : Std.Usize) :
+  Result (ControlFlow ((Array (Array Std.U8 16#usize) 23#usize) × (Array
+    Std.U64 23#usize) × Std.Usize) ((Array (Array Std.U8 16#usize) 23#usize)
+    × (Array Std.U64 23#usize)))
+  := do
+  if i4 < 6#usize
+  then
+    let a ← Array.index_usize w_c i4
+    let a1 ← Array.update w_in i4 a
+    let i ← Array.index_usize b4 i4
+    let i1 ← blincs_verify.verified_path.wots_ctr ch_base i 3#u8
+    let a2 ← Array.update w_ctr i4 i1
+    let i41 ← i4 + 1#usize
+    ok (cont (a1, a2, i41))
+  else ok (done (w_in, w_ctr))
+
+/-- [blincs_verify::verified_path::wots_wave4]: loop 0:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 390:4-394:5
+    Name pattern: [blincs_verify::verified_path::wots_wave4] -/
+@[rust_loop, rust_fun "blincs_verify::verified_path::wots_wave4"]
+def blincs_verify.verified_path.wots_wave4_loop0
+  (ch_base : Std.U64) (b4 : Array Std.U8 6#usize)
+  (w_c : Array (Array Std.U8 16#usize) 22#usize)
+  (w_in : Array (Array Std.U8 16#usize) 23#usize)
+  (w_ctr : Array Std.U64 23#usize) (i4 : Std.Usize) :
+  Result ((Array (Array Std.U8 16#usize) 23#usize) × (Array Std.U64 23#usize))
+  := do
+  loop
+    (fun (w_in1, w_ctr1, i41) =>
+      blincs_verify.verified_path.wots_wave4_loop0.body ch_base b4 w_c w_in1
+      w_ctr1 i41)
+    (w_in, w_ctr, i4)
+
+/-- [blincs_verify::verified_path::wots_wave4]: loop body 1:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 396:4-400:5
+    Name pattern: [blincs_verify::verified_path::wots_wave4] -/
+@[rust_loop_body, rust_fun "blincs_verify::verified_path::wots_wave4"]
+def blincs_verify.verified_path.wots_wave4_loop1.body
+  (ch_base : Std.U64) (b2 : Array Std.U8 12#usize)
+  (ends : Array (Array Std.U8 16#usize) 64#usize)
+  (w_in : Array (Array Std.U8 16#usize) 23#usize)
+  (w_ctr : Array Std.U64 23#usize) (m4 : Std.Usize) :
+  Result (ControlFlow ((Array (Array Std.U8 16#usize) 23#usize) × (Array
+    Std.U64 23#usize) × Std.Usize) ((Array (Array Std.U8 16#usize) 23#usize)
+    × (Array Std.U64 23#usize)))
+  := do
+  if m4 < 5#usize
+  then
+    let i ← 7#usize + m4
+    let i1 ← Array.index_usize b2 i
+    let i2 ← lift (UScalar.cast .Usize i1)
+    let a ← Array.index_usize ends i2
+    let i3 ← 6#usize + m4
+    let a1 ← Array.update w_in i3 a
+    let i4 ← Array.index_usize b2 i
+    let i5 ← blincs_verify.verified_path.wots_ctr ch_base i4 3#u8
+    let a2 ← Array.update w_ctr i3 i5
+    let m41 ← m4 + 1#usize
+    ok (cont (a1, a2, m41))
+  else ok (done (w_in, w_ctr))
+
+/-- [blincs_verify::verified_path::wots_wave4]: loop 1:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 396:4-400:5
+    Name pattern: [blincs_verify::verified_path::wots_wave4] -/
+@[rust_loop, rust_fun "blincs_verify::verified_path::wots_wave4"]
+def blincs_verify.verified_path.wots_wave4_loop1
+  (ch_base : Std.U64) (b2 : Array Std.U8 12#usize)
+  (ends : Array (Array Std.U8 16#usize) 64#usize)
+  (w_in : Array (Array Std.U8 16#usize) 23#usize)
+  (w_ctr : Array Std.U64 23#usize) (m4 : Std.Usize) :
+  Result ((Array (Array Std.U8 16#usize) 23#usize) × (Array Std.U64 23#usize))
+  := do
+  loop
+    (fun (w_in1, w_ctr1, m41) =>
+      blincs_verify.verified_path.wots_wave4_loop1.body ch_base b2 ends w_in1
+      w_ctr1 m41)
+    (w_in, w_ctr, m4)
+
+/-- [blincs_verify::verified_path::wots_wave4]: loop body 2:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 402:4-406:5
+    Name pattern: [blincs_verify::verified_path::wots_wave4] -/
+@[rust_loop_body, rust_fun "blincs_verify::verified_path::wots_wave4"]
+def blincs_verify.verified_path.wots_wave4_loop2.body
+  (ch_base : Std.U64) (b1 : Array Std.U8 14#usize)
+  (ends : Array (Array Std.U8 16#usize) 64#usize)
+  (w_in : Array (Array Std.U8 16#usize) 23#usize)
+  (w_ctr : Array Std.U64 23#usize) (n4 : Std.Usize) :
+  Result (ControlFlow ((Array (Array Std.U8 16#usize) 23#usize) × (Array
+    Std.U64 23#usize) × Std.Usize) ((Array (Array Std.U8 16#usize) 23#usize)
+    × (Array Std.U64 23#usize)))
+  := do
+  if n4 < 12#usize
+  then
+    let i ← 2#usize + n4
+    let i1 ← Array.index_usize b1 i
+    let i2 ← lift (UScalar.cast .Usize i1)
+    let a ← Array.index_usize ends i2
+    let i3 ← 11#usize + n4
+    let a1 ← Array.update w_in i3 a
+    let i4 ← Array.index_usize b1 i
+    let i5 ← blincs_verify.verified_path.wots_ctr ch_base i4 3#u8
+    let a2 ← Array.update w_ctr i3 i5
+    let n41 ← n4 + 1#usize
+    ok (cont (a1, a2, n41))
+  else ok (done (w_in, w_ctr))
+
+/-- [blincs_verify::verified_path::wots_wave4]: loop 2:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 402:4-406:5
+    Name pattern: [blincs_verify::verified_path::wots_wave4] -/
+@[rust_loop, rust_fun "blincs_verify::verified_path::wots_wave4"]
+def blincs_verify.verified_path.wots_wave4_loop2
+  (ch_base : Std.U64) (b1 : Array Std.U8 14#usize)
+  (ends : Array (Array Std.U8 16#usize) 64#usize)
+  (w_in : Array (Array Std.U8 16#usize) 23#usize)
+  (w_ctr : Array Std.U64 23#usize) (n4 : Std.Usize) :
+  Result ((Array (Array Std.U8 16#usize) 23#usize) × (Array Std.U64 23#usize))
+  := do
+  loop
+    (fun (w_in1, w_ctr1, n41) =>
+      blincs_verify.verified_path.wots_wave4_loop2.body ch_base b1 ends w_in1
+      w_ctr1 n41)
+    (w_in, w_ctr, n4)
+
+/-- [blincs_verify::verified_path::wots_wave4]:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 377:0-385:1
+    Name pattern: [blincs_verify::verified_path::wots_wave4] -/
+@[rust_fun "blincs_verify::verified_path::wots_wave4"]
+def blincs_verify.verified_path.wots_wave4
+  {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
+  blincs_verify_kernels.VerifyBackend B) (p : Array Std.U8 32#usize)
+  (ch_base : Std.U64) (b4 : Array Std.U8 6#usize) (b2 : Array Std.U8 12#usize)
+  (b1 : Array Std.U8 14#usize) (ends : Array (Array Std.U8 16#usize) 64#usize)
+  (w_c : Array (Array Std.U8 16#usize) 22#usize) :
+  Result (Array (Array Std.U8 16#usize) 64#usize)
+  := do
+  let a := Array.repeat 16#usize 0#u8
+  let w_in := Array.repeat 23#usize a
+  let w_ctr := Array.repeat 23#usize 0#u64
+  let (w_in1, w_ctr1) ←
+    blincs_verify.verified_path.wots_wave4_loop0 ch_base b4 w_c w_in w_ctr
+      0#usize
+  let (w_in2, w_ctr2) ←
+    blincs_verify.verified_path.wots_wave4_loop1 ch_base b2 ends w_in1 w_ctr1
+      0#usize
+  let (w_in3, w_ctr3) ←
+    blincs_verify.verified_path.wots_wave4_loop2 ch_base b1 ends w_in2 w_ctr2
+      0#usize
+  let w_d ←
+    blincs_verify_kernelsVerifyBackendInst.thash16_in16_x23 p w_in3 w_ctr3
+  blincs_verify.verified_path.scatter_wave4 ends b4 b2 b1 w_d
+
+/-- [blincs_verify::verified_path::wots_wave3]: loop body 0:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 328:4-331:5
+    Name pattern: [blincs_verify::verified_path::wots_wave3] -/
+@[rust_loop_body, rust_fun "blincs_verify::verified_path::wots_wave3"]
+def blincs_verify.verified_path.wots_wave3_loop0.body
+  (ch_base : Std.U64) (b4 : Array Std.U8 6#usize)
+  (w_ctr : Array Std.U64 22#usize) (i3 : Std.Usize) :
+  Result (ControlFlow ((Array Std.U64 22#usize) × Std.Usize) (Array Std.U64
+    22#usize))
+  := do
+  if i3 < 6#usize
+  then
+    let i ← Array.index_usize b4 i3
+    let i1 ← blincs_verify.verified_path.wots_ctr ch_base i 2#u8
+    let a ← Array.update w_ctr i3 i1
+    let i31 ← i3 + 1#usize
+    ok (cont (a, i31))
+  else ok (done w_ctr)
+
+/-- [blincs_verify::verified_path::wots_wave3]: loop 0:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 328:4-331:5
+    Name pattern: [blincs_verify::verified_path::wots_wave3] -/
+@[rust_loop, rust_fun "blincs_verify::verified_path::wots_wave3"]
+def blincs_verify.verified_path.wots_wave3_loop0
+  (ch_base : Std.U64) (b4 : Array Std.U8 6#usize)
+  (w_ctr : Array Std.U64 22#usize) (i3 : Std.Usize) :
+  Result (Array Std.U64 22#usize)
+  := do
+  loop
+    (fun (w_ctr1, i31) => blincs_verify.verified_path.wots_wave3_loop0.body
+      ch_base b4 w_ctr1 i31)
+    (w_ctr, i3)
+
+/-- [blincs_verify::verified_path::wots_wave3]: loop body 1:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 333:4-336:5
+    Name pattern: [blincs_verify::verified_path::wots_wave3] -/
+@[rust_loop_body, rust_fun "blincs_verify::verified_path::wots_wave3"]
+def blincs_verify.verified_path.wots_wave3_loop1.body
+  (ch_base : Std.U64) (b3 : Array Std.U8 9#usize)
+  (w_ctr : Array Std.U64 22#usize) (j3 : Std.Usize) :
+  Result (ControlFlow ((Array Std.U64 22#usize) × Std.Usize) (Array Std.U64
+    22#usize))
+  := do
+  if j3 < 9#usize
+  then
+    let i ← Array.index_usize b3 j3
+    let i1 ← blincs_verify.verified_path.wots_ctr ch_base i 3#u8
+    let i2 ← 6#usize + j3
+    let a ← Array.update w_ctr i2 i1
+    let j31 ← j3 + 1#usize
+    ok (cont (a, j31))
+  else ok (done w_ctr)
+
+/-- [blincs_verify::verified_path::wots_wave3]: loop 1:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 333:4-336:5
+    Name pattern: [blincs_verify::verified_path::wots_wave3] -/
+@[rust_loop, rust_fun "blincs_verify::verified_path::wots_wave3"]
+def blincs_verify.verified_path.wots_wave3_loop1
+  (ch_base : Std.U64) (b3 : Array Std.U8 9#usize)
+  (w_ctr : Array Std.U64 22#usize) (j3 : Std.Usize) :
+  Result (Array Std.U64 22#usize)
+  := do
+  loop
+    (fun (w_ctr1, j31) => blincs_verify.verified_path.wots_wave3_loop1.body
+      ch_base b3 w_ctr1 j31)
+    (w_ctr, j3)
+
+/-- [blincs_verify::verified_path::wots_wave3]: loop body 2:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 338:4-342:5
+    Name pattern: [blincs_verify::verified_path::wots_wave3] -/
+@[rust_loop_body, rust_fun "blincs_verify::verified_path::wots_wave3"]
+def blincs_verify.verified_path.wots_wave3_loop2.body
+  (ch_base : Std.U64) (b2 : Array Std.U8 12#usize)
+  (ends : Array (Array Std.U8 16#usize) 64#usize)
+  (w_a : Array (Array Std.U8 16#usize) 22#usize)
+  (w_ctr : Array Std.U64 22#usize) (k3 : Std.Usize) :
+  Result (ControlFlow ((Array (Array Std.U8 16#usize) 22#usize) × (Array
+    Std.U64 22#usize) × Std.Usize) ((Array (Array Std.U8 16#usize) 22#usize)
+    × (Array Std.U64 22#usize)))
+  := do
+  if k3 < 7#usize
+  then
+    let i ← Array.index_usize b2 k3
+    let i1 ← lift (UScalar.cast .Usize i)
+    let a ← Array.index_usize ends i1
+    let i2 ← 15#usize + k3
+    let a1 ← Array.update w_a i2 a
+    let i3 ← blincs_verify.verified_path.wots_ctr ch_base i 3#u8
+    let a2 ← Array.update w_ctr i2 i3
+    let k31 ← k3 + 1#usize
+    ok (cont (a1, a2, k31))
+  else ok (done (w_a, w_ctr))
+
+/-- [blincs_verify::verified_path::wots_wave3]: loop 2:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 338:4-342:5
+    Name pattern: [blincs_verify::verified_path::wots_wave3] -/
+@[rust_loop, rust_fun "blincs_verify::verified_path::wots_wave3"]
+def blincs_verify.verified_path.wots_wave3_loop2
+  (ch_base : Std.U64) (b2 : Array Std.U8 12#usize)
+  (ends : Array (Array Std.U8 16#usize) 64#usize)
+  (w_a : Array (Array Std.U8 16#usize) 22#usize)
+  (w_ctr : Array Std.U64 22#usize) (k3 : Std.Usize) :
+  Result ((Array (Array Std.U8 16#usize) 22#usize) × (Array Std.U64 22#usize))
+  := do
+  loop
+    (fun (w_a1, w_ctr1, k31) =>
+      blincs_verify.verified_path.wots_wave3_loop2.body ch_base b2 ends w_a1
+      w_ctr1 k31)
+    (w_a, w_ctr, k3)
+
+/-- [blincs_verify::verified_path::wots_wave3]: loop body 3:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 345:4-348:5
+    Name pattern: [blincs_verify::verified_path::wots_wave3] -/
+@[rust_loop_body, rust_fun "blincs_verify::verified_path::wots_wave3"]
+def blincs_verify.verified_path.wots_wave3_loop3.body
+  (b3 : Array Std.U8 9#usize) (w_c : Array (Array Std.U8 16#usize) 22#usize)
+  (ends : Array (Array Std.U8 16#usize) 64#usize) (j3s : Std.Usize) :
+  Result (ControlFlow ((Array (Array Std.U8 16#usize) 64#usize) × Std.Usize)
+    (Array (Array Std.U8 16#usize) 64#usize))
+  := do
+  if j3s < 9#usize
+  then
+    let i ← 6#usize + j3s
+    let a ← Array.index_usize w_c i
+    let i1 ← Array.index_usize b3 j3s
+    let i2 ← lift (UScalar.cast .Usize i1)
+    let a1 ← Array.update ends i2 a
+    let j3s1 ← j3s + 1#usize
+    ok (cont (a1, j3s1))
+  else ok (done ends)
+
+/-- [blincs_verify::verified_path::wots_wave3]: loop 3:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 345:4-348:5
+    Name pattern: [blincs_verify::verified_path::wots_wave3] -/
+@[rust_loop, rust_fun "blincs_verify::verified_path::wots_wave3"]
+def blincs_verify.verified_path.wots_wave3_loop3
+  (b3 : Array Std.U8 9#usize) (ends : Array (Array Std.U8 16#usize) 64#usize)
+  (w_c : Array (Array Std.U8 16#usize) 22#usize) (j3s : Std.Usize) :
+  Result (Array (Array Std.U8 16#usize) 64#usize)
+  := do
+  loop
+    (fun (ends1, j3s1) => blincs_verify.verified_path.wots_wave3_loop3.body b3
+      w_c ends1 j3s1)
+    (ends, j3s)
+
+/-- [blincs_verify::verified_path::wots_wave3]: loop body 4:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 350:4-353:5
+    Name pattern: [blincs_verify::verified_path::wots_wave3] -/
+@[rust_loop_body, rust_fun "blincs_verify::verified_path::wots_wave3"]
+def blincs_verify.verified_path.wots_wave3_loop4.body
+  (b2 : Array Std.U8 12#usize) (w_c : Array (Array Std.U8 16#usize) 22#usize)
+  (ends : Array (Array Std.U8 16#usize) 64#usize) (k3s : Std.Usize) :
+  Result (ControlFlow ((Array (Array Std.U8 16#usize) 64#usize) × Std.Usize)
+    (Array (Array Std.U8 16#usize) 64#usize))
+  := do
+  if k3s < 7#usize
+  then
+    let i ← 15#usize + k3s
+    let a ← Array.index_usize w_c i
+    let i1 ← Array.index_usize b2 k3s
+    let i2 ← lift (UScalar.cast .Usize i1)
+    let a1 ← Array.update ends i2 a
+    let k3s1 ← k3s + 1#usize
+    ok (cont (a1, k3s1))
+  else ok (done ends)
+
+/-- [blincs_verify::verified_path::wots_wave3]: loop 4:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 350:4-353:5
+    Name pattern: [blincs_verify::verified_path::wots_wave3] -/
+@[rust_loop, rust_fun "blincs_verify::verified_path::wots_wave3"]
+def blincs_verify.verified_path.wots_wave3_loop4
+  (b2 : Array Std.U8 12#usize) (ends : Array (Array Std.U8 16#usize) 64#usize)
+  (w_c : Array (Array Std.U8 16#usize) 22#usize) (k3s : Std.Usize) :
+  Result (Array (Array Std.U8 16#usize) 64#usize)
+  := do
+  loop
+    (fun (ends1, k3s1) => blincs_verify.verified_path.wots_wave3_loop4.body b2
+      w_c ends1 k3s1)
+    (ends, k3s)
+
+/-- [blincs_verify::verified_path::wots_wave3]:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 316:0-324:18
+    Name pattern: [blincs_verify::verified_path::wots_wave3] -/
+@[rust_fun "blincs_verify::verified_path::wots_wave3"]
+def blincs_verify.verified_path.wots_wave3
+  {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
+  blincs_verify_kernels.VerifyBackend B) (p : Array Std.U8 32#usize)
+  (ch_base : Std.U64) (b4 : Array Std.U8 6#usize) (b3 : Array Std.U8 9#usize)
+  (b2 : Array Std.U8 12#usize) (ends : Array (Array Std.U8 16#usize) 64#usize)
+  (w_a : Array (Array Std.U8 16#usize) 22#usize) :
+  Result ((Array (Array Std.U8 16#usize) 22#usize) × (Array (Array Std.U8
+    16#usize) 64#usize) × (Array (Array Std.U8 16#usize) 22#usize))
+  := do
+  let w_ctr := Array.repeat 22#usize 0#u64
+  let w_ctr1 ←
+    blincs_verify.verified_path.wots_wave3_loop0 ch_base b4 w_ctr 0#usize
+  let w_ctr2 ←
+    blincs_verify.verified_path.wots_wave3_loop1 ch_base b3 w_ctr1 0#usize
+  let (w_a1, w_ctr3) ←
+    blincs_verify.verified_path.wots_wave3_loop2 ch_base b2 ends w_a w_ctr2
+      0#usize
+  let w_c ←
+    blincs_verify_kernelsVerifyBackendInst.thash16_in16_x22 p w_a1 w_ctr3
+  let ends1 ←
+    blincs_verify.verified_path.wots_wave3_loop3 b3 ends w_c 0#usize
+  let ends2 ←
+    blincs_verify.verified_path.wots_wave3_loop4 b2 ends1 w_c 0#usize
+  ok (w_c, ends2, w_a1)
 
 /-- [blincs_verify::verified_path::wots_wave12]: loop body 0:
     Source: 'crates/blincs-verify/src/verified_path.rs', lines 257:4-261:5
@@ -3056,495 +3596,173 @@ def blincs_verify.verified_path.wots_wave12
   let ends3 ← blincs_verify.verified_path.wots_wave12_loop8 b2 a3 w_a 0#usize
   ok (w_a, ends3)
 
-/-- [blincs_verify::verified_path::wots_wave3]: loop body 0:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 328:4-331:5
-    Name pattern: [blincs_verify::verified_path::wots_wave3] -/
-@[rust_loop_body, rust_fun "blincs_verify::verified_path::wots_wave3"]
-def blincs_verify.verified_path.wots_wave3_loop0.body
-  (ch_base : Std.U64) (b4 : Array Std.U8 6#usize)
-  (w_ctr : Array Std.U64 22#usize) (i3 : Std.Usize) :
-  Result (ControlFlow ((Array Std.U64 22#usize) × Std.Usize) (Array Std.U64
-    22#usize))
+/-- [blincs_verify::verified_path::pack_quad16]: loop body 0:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 112:4-118:5
+    Name pattern: [blincs_verify::verified_path::pack_quad16] -/
+@[rust_loop_body, rust_fun "blincs_verify::verified_path::pack_quad16"]
+def blincs_verify.verified_path.pack_quad16_loop.body
+  (a : Array Std.U8 16#usize) (b : Array Std.U8 16#usize)
+  (c : Array Std.U8 16#usize) (d : Array Std.U8 16#usize)
+  (out : Array Std.U8 64#usize) (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 64#usize) × Std.Usize) (Array Std.U8
+    64#usize))
   := do
-  if i3 < 6#usize
+  if i < blincs_verify.shape.N
   then
-    let i ← Array.index_usize b4 i3
-    let i1 ← blincs_verify.verified_path.wots_ctr ch_base i 2#u8
-    let a ← Array.update w_ctr i3 i1
-    let i31 ← i3 + 1#usize
-    ok (cont (a, i31))
-  else ok (done w_ctr)
+    let i1 ← Array.index_usize a i
+    let out1 ← Array.update out i i1
+    let i2 ← Array.index_usize b i
+    let i3 ← 16#usize + i
+    let out2 ← Array.update out1 i3 i2
+    let i4 ← Array.index_usize c i
+    let i5 ← 32#usize + i
+    let out3 ← Array.update out2 i5 i4
+    let i6 ← Array.index_usize d i
+    let i7 ← 48#usize + i
+    let a1 ← Array.update out3 i7 i6
+    let i8 ← i + 1#usize
+    ok (cont (a1, i8))
+  else ok (done out)
 
-/-- [blincs_verify::verified_path::wots_wave3]: loop 0:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 328:4-331:5
-    Name pattern: [blincs_verify::verified_path::wots_wave3] -/
-@[rust_loop, rust_fun "blincs_verify::verified_path::wots_wave3"]
-def blincs_verify.verified_path.wots_wave3_loop0
-  (ch_base : Std.U64) (b4 : Array Std.U8 6#usize)
-  (w_ctr : Array Std.U64 22#usize) (i3 : Std.Usize) :
-  Result (Array Std.U64 22#usize)
+/-- [blincs_verify::verified_path::pack_quad16]: loop 0:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 112:4-118:5
+    Name pattern: [blincs_verify::verified_path::pack_quad16] -/
+@[rust_loop, rust_fun "blincs_verify::verified_path::pack_quad16"]
+def blincs_verify.verified_path.pack_quad16_loop
+  (a : Array Std.U8 16#usize) (b : Array Std.U8 16#usize)
+  (c : Array Std.U8 16#usize) (d : Array Std.U8 16#usize)
+  (out : Array Std.U8 64#usize) (i : Std.Usize) :
+  Result (Array Std.U8 64#usize)
   := do
   loop
-    (fun (w_ctr1, i31) => blincs_verify.verified_path.wots_wave3_loop0.body
-      ch_base b4 w_ctr1 i31)
-    (w_ctr, i3)
+    (fun (out1, i1) => blincs_verify.verified_path.pack_quad16_loop.body a b c
+      d out1 i1)
+    (out, i)
 
-/-- [blincs_verify::verified_path::wots_wave3]: loop body 1:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 333:4-336:5
-    Name pattern: [blincs_verify::verified_path::wots_wave3] -/
-@[rust_loop_body, rust_fun "blincs_verify::verified_path::wots_wave3"]
-def blincs_verify.verified_path.wots_wave3_loop1.body
-  (ch_base : Std.U64) (b3 : Array Std.U8 9#usize)
-  (w_ctr : Array Std.U64 22#usize) (j3 : Std.Usize) :
-  Result (ControlFlow ((Array Std.U64 22#usize) × Std.Usize) (Array Std.U64
-    22#usize))
+/-- [blincs_verify::verified_path::pack_quad16]:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 109:0-109:78
+    Name pattern: [blincs_verify::verified_path::pack_quad16] -/
+@[rust_fun "blincs_verify::verified_path::pack_quad16"]
+def blincs_verify.verified_path.pack_quad16
+  (a : Array Std.U8 16#usize) (b : Array Std.U8 16#usize)
+  (c : Array Std.U8 16#usize) (d : Array Std.U8 16#usize) :
+  Result (Array Std.U8 64#usize)
   := do
-  if j3 < 9#usize
-  then
-    let i ← Array.index_usize b3 j3
-    let i1 ← blincs_verify.verified_path.wots_ctr ch_base i 3#u8
-    let i2 ← 6#usize + j3
-    let a ← Array.update w_ctr i2 i1
-    let j31 ← j3 + 1#usize
-    ok (cont (a, j31))
-  else ok (done w_ctr)
+  let out := Array.repeat 64#usize 0#u8
+  blincs_verify.verified_path.pack_quad16_loop a b c d out 0#usize
 
-/-- [blincs_verify::verified_path::wots_wave3]: loop 1:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 333:4-336:5
-    Name pattern: [blincs_verify::verified_path::wots_wave3] -/
-@[rust_loop, rust_fun "blincs_verify::verified_path::wots_wave3"]
-def blincs_verify.verified_path.wots_wave3_loop1
-  (ch_base : Std.U64) (b3 : Array Std.U8 9#usize)
-  (w_ctr : Array Std.U64 22#usize) (j3 : Std.Usize) :
-  Result (Array Std.U64 22#usize)
+/-- [blincs_verify::shape::t_wots_fold]:
+    Source: 'crates/blincs-verify/src/shape.rs', lines 74:0-74:60
+    Name pattern: [blincs_verify::shape::t_wots_fold]
+    Visibility: public -/
+@[rust_fun "blincs_verify::shape::t_wots_fold"]
+def blincs_verify.shape.t_wots_fold
+  (layer : Std.U8) (pos : Std.U64) (st : Std.U8) : Result Std.U64 := do
+  let i ← blincs_verify.shape.hi6 pos
+  let i1 ← 1#u64 <<< 54#i32
+  let i2 ← lift (i ||| i1)
+  let i3 ← 2#u64 <<< 51#i32
+  let i4 ← lift (i2 ||| i3)
+  let i5 ← lift (UScalar.cast .U64 layer)
+  let i6 ← i5 <<< 49#i32
+  let i7 ← lift (i4 ||| i6)
+  let i8 ← blincs_verify.shape.M40
+  let i9 ← lift (pos &&& i8)
+  let i10 ← i9 <<< 9#i32
+  let i11 ← lift (i7 ||| i10)
+  let i12 ← lift (UScalar.cast .U64 st)
+  ok (i11 ||| i12)
+
+/-- [blincs_verify::verified_path::quadfold64_with]: loop body 0:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 226:4-229:5
+    Name pattern: [blincs_verify::verified_path::quadfold64_with]
+    Visibility: public -/
+@[rust_loop_body, rust_fun "blincs_verify::verified_path::quadfold64_with"]
+def blincs_verify.verified_path.quadfold64_with_loop.body
+  (base : Std.U64) (ctr16 : Array Std.U64 16#usize) (q : Std.Usize) :
+  Result (ControlFlow ((Array Std.U64 16#usize) × Std.Usize) (Array Std.U64
+    16#usize))
+  := do
+  if q < 16#usize
+  then
+    let i ← lift (UScalar.cast .U64 q)
+    let i1 ← lift (base ||| i)
+    let a ← Array.update ctr16 q i1
+    let q1 ← q + 1#usize
+    ok (cont (a, q1))
+  else ok (done ctr16)
+
+/-- [blincs_verify::verified_path::quadfold64_with]: loop 0:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 226:4-229:5
+    Name pattern: [blincs_verify::verified_path::quadfold64_with]
+    Visibility: public -/
+@[rust_loop, rust_fun "blincs_verify::verified_path::quadfold64_with"]
+def blincs_verify.verified_path.quadfold64_with_loop
+  (base : Std.U64) (ctr16 : Array Std.U64 16#usize) (q : Std.Usize) :
+  Result (Array Std.U64 16#usize)
   := do
   loop
-    (fun (w_ctr1, j31) => blincs_verify.verified_path.wots_wave3_loop1.body
-      ch_base b3 w_ctr1 j31)
-    (w_ctr, j3)
+    (fun (ctr161, q1) => blincs_verify.verified_path.quadfold64_with_loop.body
+      base ctr161 q1)
+    (ctr16, q)
 
-/-- [blincs_verify::verified_path::wots_wave3]: loop body 2:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 338:4-342:5
-    Name pattern: [blincs_verify::verified_path::wots_wave3] -/
-@[rust_loop_body, rust_fun "blincs_verify::verified_path::wots_wave3"]
-def blincs_verify.verified_path.wots_wave3_loop2.body
-  (ch_base : Std.U64) (b2 : Array Std.U8 12#usize)
-  (ends : Array (Array Std.U8 16#usize) 64#usize)
-  (w_a : Array (Array Std.U8 16#usize) 22#usize)
-  (w_ctr : Array Std.U64 22#usize) (k3 : Std.Usize) :
-  Result (ControlFlow ((Array (Array Std.U8 16#usize) 22#usize) × (Array
-    Std.U64 22#usize) × Std.Usize) ((Array (Array Std.U8 16#usize) 22#usize)
-    × (Array Std.U64 22#usize)))
-  := do
-  if k3 < 7#usize
-  then
-    let i ← Array.index_usize b2 k3
-    let i1 ← lift (UScalar.cast .Usize i)
-    let a ← Array.index_usize ends i1
-    let i2 ← 15#usize + k3
-    let a1 ← Array.update w_a i2 a
-    let i3 ← blincs_verify.verified_path.wots_ctr ch_base i 3#u8
-    let a2 ← Array.update w_ctr i2 i3
-    let k31 ← k3 + 1#usize
-    ok (cont (a1, a2, k31))
-  else ok (done (w_a, w_ctr))
-
-/-- [blincs_verify::verified_path::wots_wave3]: loop 2:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 338:4-342:5
-    Name pattern: [blincs_verify::verified_path::wots_wave3] -/
-@[rust_loop, rust_fun "blincs_verify::verified_path::wots_wave3"]
-def blincs_verify.verified_path.wots_wave3_loop2
-  (ch_base : Std.U64) (b2 : Array Std.U8 12#usize)
-  (ends : Array (Array Std.U8 16#usize) 64#usize)
-  (w_a : Array (Array Std.U8 16#usize) 22#usize)
-  (w_ctr : Array Std.U64 22#usize) (k3 : Std.Usize) :
-  Result ((Array (Array Std.U8 16#usize) 22#usize) × (Array Std.U64 22#usize))
-  := do
-  loop
-    (fun (w_a1, w_ctr1, k31) =>
-      blincs_verify.verified_path.wots_wave3_loop2.body ch_base b2 ends w_a1
-      w_ctr1 k31)
-    (w_a, w_ctr, k3)
-
-/-- [blincs_verify::verified_path::wots_wave3]: loop body 3:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 345:4-348:5
-    Name pattern: [blincs_verify::verified_path::wots_wave3] -/
-@[rust_loop_body, rust_fun "blincs_verify::verified_path::wots_wave3"]
-def blincs_verify.verified_path.wots_wave3_loop3.body
-  (b3 : Array Std.U8 9#usize) (w_c : Array (Array Std.U8 16#usize) 22#usize)
-  (ends : Array (Array Std.U8 16#usize) 64#usize) (j3s : Std.Usize) :
-  Result (ControlFlow ((Array (Array Std.U8 16#usize) 64#usize) × Std.Usize)
-    (Array (Array Std.U8 16#usize) 64#usize))
-  := do
-  if j3s < 9#usize
-  then
-    let i ← 6#usize + j3s
-    let a ← Array.index_usize w_c i
-    let i1 ← Array.index_usize b3 j3s
-    let i2 ← lift (UScalar.cast .Usize i1)
-    let a1 ← Array.update ends i2 a
-    let j3s1 ← j3s + 1#usize
-    ok (cont (a1, j3s1))
-  else ok (done ends)
-
-/-- [blincs_verify::verified_path::wots_wave3]: loop 3:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 345:4-348:5
-    Name pattern: [blincs_verify::verified_path::wots_wave3] -/
-@[rust_loop, rust_fun "blincs_verify::verified_path::wots_wave3"]
-def blincs_verify.verified_path.wots_wave3_loop3
-  (b3 : Array Std.U8 9#usize) (ends : Array (Array Std.U8 16#usize) 64#usize)
-  (w_c : Array (Array Std.U8 16#usize) 22#usize) (j3s : Std.Usize) :
-  Result (Array (Array Std.U8 16#usize) 64#usize)
-  := do
-  loop
-    (fun (ends1, j3s1) => blincs_verify.verified_path.wots_wave3_loop3.body b3
-      w_c ends1 j3s1)
-    (ends, j3s)
-
-/-- [blincs_verify::verified_path::wots_wave3]: loop body 4:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 350:4-353:5
-    Name pattern: [blincs_verify::verified_path::wots_wave3] -/
-@[rust_loop_body, rust_fun "blincs_verify::verified_path::wots_wave3"]
-def blincs_verify.verified_path.wots_wave3_loop4.body
-  (b2 : Array Std.U8 12#usize) (w_c : Array (Array Std.U8 16#usize) 22#usize)
-  (ends : Array (Array Std.U8 16#usize) 64#usize) (k3s : Std.Usize) :
-  Result (ControlFlow ((Array (Array Std.U8 16#usize) 64#usize) × Std.Usize)
-    (Array (Array Std.U8 16#usize) 64#usize))
-  := do
-  if k3s < 7#usize
-  then
-    let i ← 15#usize + k3s
-    let a ← Array.index_usize w_c i
-    let i1 ← Array.index_usize b2 k3s
-    let i2 ← lift (UScalar.cast .Usize i1)
-    let a1 ← Array.update ends i2 a
-    let k3s1 ← k3s + 1#usize
-    ok (cont (a1, k3s1))
-  else ok (done ends)
-
-/-- [blincs_verify::verified_path::wots_wave3]: loop 4:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 350:4-353:5
-    Name pattern: [blincs_verify::verified_path::wots_wave3] -/
-@[rust_loop, rust_fun "blincs_verify::verified_path::wots_wave3"]
-def blincs_verify.verified_path.wots_wave3_loop4
-  (b2 : Array Std.U8 12#usize) (ends : Array (Array Std.U8 16#usize) 64#usize)
-  (w_c : Array (Array Std.U8 16#usize) 22#usize) (k3s : Std.Usize) :
-  Result (Array (Array Std.U8 16#usize) 64#usize)
-  := do
-  loop
-    (fun (ends1, k3s1) => blincs_verify.verified_path.wots_wave3_loop4.body b2
-      w_c ends1 k3s1)
-    (ends, k3s)
-
-/-- [blincs_verify::verified_path::wots_wave3]:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 316:0-324:18
-    Name pattern: [blincs_verify::verified_path::wots_wave3] -/
-@[rust_fun "blincs_verify::verified_path::wots_wave3"]
-def blincs_verify.verified_path.wots_wave3
+/-- [blincs_verify::verified_path::quadfold64_with]:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 222:0-222:119
+    Name pattern: [blincs_verify::verified_path::quadfold64_with]
+    Visibility: public -/
+@[rust_fun "blincs_verify::verified_path::quadfold64_with"]
+def blincs_verify.verified_path.quadfold64_with
   {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
   blincs_verify_kernels.VerifyBackend B) (p : Array Std.U8 32#usize)
-  (ch_base : Std.U64) (b4 : Array Std.U8 6#usize) (b3 : Array Std.U8 9#usize)
-  (b2 : Array Std.U8 12#usize) (ends : Array (Array Std.U8 16#usize) 64#usize)
-  (w_a : Array (Array Std.U8 16#usize) 22#usize) :
-  Result ((Array (Array Std.U8 16#usize) 22#usize) × (Array (Array Std.U8
-    16#usize) 64#usize) × (Array (Array Std.U8 16#usize) 22#usize))
+  (layer : Std.U8) (pos : Std.U64)
+  (ends : Array (Array Std.U8 16#usize) 64#usize) :
+  Result (Array Std.U8 16#usize)
   := do
-  let w_ctr := Array.repeat 22#usize 0#u64
-  let w_ctr1 ←
-    blincs_verify.verified_path.wots_wave3_loop0 ch_base b4 w_ctr 0#usize
-  let w_ctr2 ←
-    blincs_verify.verified_path.wots_wave3_loop1 ch_base b3 w_ctr1 0#usize
-  let (w_a1, w_ctr3) ←
-    blincs_verify.verified_path.wots_wave3_loop2 ch_base b2 ends w_a w_ctr2
-      0#usize
-  let w_c ←
-    blincs_verify_kernelsVerifyBackendInst.thash16_in16_x22 p w_a1 w_ctr3
-  let ends1 ←
-    blincs_verify.verified_path.wots_wave3_loop3 b3 ends w_c 0#usize
-  let ends2 ←
-    blincs_verify.verified_path.wots_wave3_loop4 b2 ends1 w_c 0#usize
-  ok (w_c, ends2, w_a1)
+  let base ← blincs_verify.shape.t_wots_fold layer pos 0#u8
+  let ctr16 := Array.repeat 16#usize 0#u64
+  let ctr161 ←
+    blincs_verify.verified_path.quadfold64_with_loop base ctr16 0#usize
+  let mid16 ←
+    blincs_verify_kernelsVerifyBackendInst.thash16_quad64_x16 p ends ctr161
+  let i ← lift (base ||| 16#u64)
+  let i1 ← lift (base ||| 17#u64)
+  let i2 ← lift (base ||| 18#u64)
+  let i3 ← lift (base ||| 19#u64)
+  let mid4 ←
+    blincs_verify_kernelsVerifyBackendInst.thash16_quad16_x4 p mid16
+      (Array.make 4#usize [ i, i1, i2, i3 ])
+  let a ← Array.index_usize mid4 0#usize
+  let a1 ← Array.index_usize mid4 1#usize
+  let a2 ← Array.index_usize mid4 2#usize
+  let a3 ← Array.index_usize mid4 3#usize
+  let root_blk ← blincs_verify.verified_path.pack_quad16 a a1 a2 a3
+  let i4 ← lift (base ||| 20#u64)
+  blincs_verify_kernelsVerifyBackendInst.thash16_in64 p root_blk i4
 
-/-- [blincs_verify::verified_path::scatter_wave4]: loop body 0:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 360:4-363:5
-    Name pattern: [blincs_verify::verified_path::scatter_wave4] -/
-@[rust_loop_body, rust_fun "blincs_verify::verified_path::scatter_wave4"]
-def blincs_verify.verified_path.scatter_wave4_loop0.body
-  (b4 : Array Std.U8 6#usize) (w_d : Array (Array Std.U8 16#usize) 23#usize)
-  (ends : Array (Array Std.U8 16#usize) 64#usize) (i4s : Std.Usize) :
-  Result (ControlFlow ((Array (Array Std.U8 16#usize) 64#usize) × Std.Usize)
-    (Array (Array Std.U8 16#usize) 64#usize))
+/-- [blincs_verify::shape::t_wots_chain]:
+    Source: 'crates/blincs-verify/src/shape.rs', lines 62:0-62:74
+    Name pattern: [blincs_verify::shape::t_wots_chain]
+    Visibility: public -/
+@[rust_fun "blincs_verify::shape::t_wots_chain"]
+def blincs_verify.shape.t_wots_chain
+  (layer : Std.U8) (pos : Std.U64) (chain : Std.U8) (step : Std.U8) :
+  Result Std.U64
   := do
-  if i4s < 6#usize
-  then
-    let a ← Array.index_usize w_d i4s
-    let i ← Array.index_usize b4 i4s
-    let i1 ← lift (UScalar.cast .Usize i)
-    let a1 ← Array.update ends i1 a
-    let i4s1 ← i4s + 1#usize
-    ok (cont (a1, i4s1))
-  else ok (done ends)
-
-/-- [blincs_verify::verified_path::scatter_wave4]: loop 0:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 360:4-363:5
-    Name pattern: [blincs_verify::verified_path::scatter_wave4] -/
-@[rust_loop, rust_fun "blincs_verify::verified_path::scatter_wave4"]
-def blincs_verify.verified_path.scatter_wave4_loop0
-  (ends : Array (Array Std.U8 16#usize) 64#usize) (b4 : Array Std.U8 6#usize)
-  (w_d : Array (Array Std.U8 16#usize) 23#usize) (i4s : Std.Usize) :
-  Result (Array (Array Std.U8 16#usize) 64#usize)
-  := do
-  loop
-    (fun (ends1, i4s1) => blincs_verify.verified_path.scatter_wave4_loop0.body
-      b4 w_d ends1 i4s1)
-    (ends, i4s)
-
-/-- [blincs_verify::verified_path::scatter_wave4]: loop body 1:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 365:4-368:5
-    Name pattern: [blincs_verify::verified_path::scatter_wave4] -/
-@[rust_loop_body, rust_fun "blincs_verify::verified_path::scatter_wave4"]
-def blincs_verify.verified_path.scatter_wave4_loop1.body
-  (b2 : Array Std.U8 12#usize) (w_d : Array (Array Std.U8 16#usize) 23#usize)
-  (ends : Array (Array Std.U8 16#usize) 64#usize) (m4s : Std.Usize) :
-  Result (ControlFlow ((Array (Array Std.U8 16#usize) 64#usize) × Std.Usize)
-    (Array (Array Std.U8 16#usize) 64#usize))
-  := do
-  if m4s < 5#usize
-  then
-    let i ← 6#usize + m4s
-    let a ← Array.index_usize w_d i
-    let i1 ← 7#usize + m4s
-    let i2 ← Array.index_usize b2 i1
-    let i3 ← lift (UScalar.cast .Usize i2)
-    let a1 ← Array.update ends i3 a
-    let m4s1 ← m4s + 1#usize
-    ok (cont (a1, m4s1))
-  else ok (done ends)
-
-/-- [blincs_verify::verified_path::scatter_wave4]: loop 1:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 365:4-368:5
-    Name pattern: [blincs_verify::verified_path::scatter_wave4] -/
-@[rust_loop, rust_fun "blincs_verify::verified_path::scatter_wave4"]
-def blincs_verify.verified_path.scatter_wave4_loop1
-  (ends : Array (Array Std.U8 16#usize) 64#usize) (b2 : Array Std.U8 12#usize)
-  (w_d : Array (Array Std.U8 16#usize) 23#usize) (m4s : Std.Usize) :
-  Result (Array (Array Std.U8 16#usize) 64#usize)
-  := do
-  loop
-    (fun (ends1, m4s1) => blincs_verify.verified_path.scatter_wave4_loop1.body
-      b2 w_d ends1 m4s1)
-    (ends, m4s)
-
-/-- [blincs_verify::verified_path::scatter_wave4]: loop body 2:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 370:4-373:5
-    Name pattern: [blincs_verify::verified_path::scatter_wave4] -/
-@[rust_loop_body, rust_fun "blincs_verify::verified_path::scatter_wave4"]
-def blincs_verify.verified_path.scatter_wave4_loop2.body
-  (b1 : Array Std.U8 14#usize) (w_d : Array (Array Std.U8 16#usize) 23#usize)
-  (ends : Array (Array Std.U8 16#usize) 64#usize) (n4s : Std.Usize) :
-  Result (ControlFlow ((Array (Array Std.U8 16#usize) 64#usize) × Std.Usize)
-    (Array (Array Std.U8 16#usize) 64#usize))
-  := do
-  if n4s < 12#usize
-  then
-    let i ← 11#usize + n4s
-    let a ← Array.index_usize w_d i
-    let i1 ← 2#usize + n4s
-    let i2 ← Array.index_usize b1 i1
-    let i3 ← lift (UScalar.cast .Usize i2)
-    let a1 ← Array.update ends i3 a
-    let n4s1 ← n4s + 1#usize
-    ok (cont (a1, n4s1))
-  else ok (done ends)
-
-/-- [blincs_verify::verified_path::scatter_wave4]: loop 2:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 370:4-373:5
-    Name pattern: [blincs_verify::verified_path::scatter_wave4] -/
-@[rust_loop, rust_fun "blincs_verify::verified_path::scatter_wave4"]
-def blincs_verify.verified_path.scatter_wave4_loop2
-  (ends : Array (Array Std.U8 16#usize) 64#usize) (b1 : Array Std.U8 14#usize)
-  (w_d : Array (Array Std.U8 16#usize) 23#usize) (n4s : Std.Usize) :
-  Result (Array (Array Std.U8 16#usize) 64#usize)
-  := do
-  loop
-    (fun (ends1, n4s1) => blincs_verify.verified_path.scatter_wave4_loop2.body
-      b1 w_d ends1 n4s1)
-    (ends, n4s)
-
-/-- [blincs_verify::verified_path::scatter_wave4]:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 358:0-358:113
-    Name pattern: [blincs_verify::verified_path::scatter_wave4] -/
-@[rust_fun "blincs_verify::verified_path::scatter_wave4"]
-def blincs_verify.verified_path.scatter_wave4
-  (ends : Array (Array Std.U8 16#usize) 64#usize) (b4 : Array Std.U8 6#usize)
-  (b2 : Array Std.U8 12#usize) (b1 : Array Std.U8 14#usize)
-  (w_d : Array (Array Std.U8 16#usize) 23#usize) :
-  Result (Array (Array Std.U8 16#usize) 64#usize)
-  := do
-  let ends1 ←
-    blincs_verify.verified_path.scatter_wave4_loop0 ends b4 w_d 0#usize
-  let ends2 ←
-    blincs_verify.verified_path.scatter_wave4_loop1 ends1 b2 w_d 0#usize
-  blincs_verify.verified_path.scatter_wave4_loop2 ends2 b1 w_d 0#usize
-
-/-- [blincs_verify::verified_path::wots_wave4]: loop body 0:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 390:4-394:5
-    Name pattern: [blincs_verify::verified_path::wots_wave4] -/
-@[rust_loop_body, rust_fun "blincs_verify::verified_path::wots_wave4"]
-def blincs_verify.verified_path.wots_wave4_loop0.body
-  (ch_base : Std.U64) (b4 : Array Std.U8 6#usize)
-  (w_c : Array (Array Std.U8 16#usize) 22#usize)
-  (w_in : Array (Array Std.U8 16#usize) 23#usize)
-  (w_ctr : Array Std.U64 23#usize) (i4 : Std.Usize) :
-  Result (ControlFlow ((Array (Array Std.U8 16#usize) 23#usize) × (Array
-    Std.U64 23#usize) × Std.Usize) ((Array (Array Std.U8 16#usize) 23#usize)
-    × (Array Std.U64 23#usize)))
-  := do
-  if i4 < 6#usize
-  then
-    let a ← Array.index_usize w_c i4
-    let a1 ← Array.update w_in i4 a
-    let i ← Array.index_usize b4 i4
-    let i1 ← blincs_verify.verified_path.wots_ctr ch_base i 3#u8
-    let a2 ← Array.update w_ctr i4 i1
-    let i41 ← i4 + 1#usize
-    ok (cont (a1, a2, i41))
-  else ok (done (w_in, w_ctr))
-
-/-- [blincs_verify::verified_path::wots_wave4]: loop 0:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 390:4-394:5
-    Name pattern: [blincs_verify::verified_path::wots_wave4] -/
-@[rust_loop, rust_fun "blincs_verify::verified_path::wots_wave4"]
-def blincs_verify.verified_path.wots_wave4_loop0
-  (ch_base : Std.U64) (b4 : Array Std.U8 6#usize)
-  (w_c : Array (Array Std.U8 16#usize) 22#usize)
-  (w_in : Array (Array Std.U8 16#usize) 23#usize)
-  (w_ctr : Array Std.U64 23#usize) (i4 : Std.Usize) :
-  Result ((Array (Array Std.U8 16#usize) 23#usize) × (Array Std.U64 23#usize))
-  := do
-  loop
-    (fun (w_in1, w_ctr1, i41) =>
-      blincs_verify.verified_path.wots_wave4_loop0.body ch_base b4 w_c w_in1
-      w_ctr1 i41)
-    (w_in, w_ctr, i4)
-
-/-- [blincs_verify::verified_path::wots_wave4]: loop body 1:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 396:4-400:5
-    Name pattern: [blincs_verify::verified_path::wots_wave4] -/
-@[rust_loop_body, rust_fun "blincs_verify::verified_path::wots_wave4"]
-def blincs_verify.verified_path.wots_wave4_loop1.body
-  (ch_base : Std.U64) (b2 : Array Std.U8 12#usize)
-  (ends : Array (Array Std.U8 16#usize) 64#usize)
-  (w_in : Array (Array Std.U8 16#usize) 23#usize)
-  (w_ctr : Array Std.U64 23#usize) (m4 : Std.Usize) :
-  Result (ControlFlow ((Array (Array Std.U8 16#usize) 23#usize) × (Array
-    Std.U64 23#usize) × Std.Usize) ((Array (Array Std.U8 16#usize) 23#usize)
-    × (Array Std.U64 23#usize)))
-  := do
-  if m4 < 5#usize
-  then
-    let i ← 7#usize + m4
-    let i1 ← Array.index_usize b2 i
-    let i2 ← lift (UScalar.cast .Usize i1)
-    let a ← Array.index_usize ends i2
-    let i3 ← 6#usize + m4
-    let a1 ← Array.update w_in i3 a
-    let i4 ← Array.index_usize b2 i
-    let i5 ← blincs_verify.verified_path.wots_ctr ch_base i4 3#u8
-    let a2 ← Array.update w_ctr i3 i5
-    let m41 ← m4 + 1#usize
-    ok (cont (a1, a2, m41))
-  else ok (done (w_in, w_ctr))
-
-/-- [blincs_verify::verified_path::wots_wave4]: loop 1:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 396:4-400:5
-    Name pattern: [blincs_verify::verified_path::wots_wave4] -/
-@[rust_loop, rust_fun "blincs_verify::verified_path::wots_wave4"]
-def blincs_verify.verified_path.wots_wave4_loop1
-  (ch_base : Std.U64) (b2 : Array Std.U8 12#usize)
-  (ends : Array (Array Std.U8 16#usize) 64#usize)
-  (w_in : Array (Array Std.U8 16#usize) 23#usize)
-  (w_ctr : Array Std.U64 23#usize) (m4 : Std.Usize) :
-  Result ((Array (Array Std.U8 16#usize) 23#usize) × (Array Std.U64 23#usize))
-  := do
-  loop
-    (fun (w_in1, w_ctr1, m41) =>
-      blincs_verify.verified_path.wots_wave4_loop1.body ch_base b2 ends w_in1
-      w_ctr1 m41)
-    (w_in, w_ctr, m4)
-
-/-- [blincs_verify::verified_path::wots_wave4]: loop body 2:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 402:4-406:5
-    Name pattern: [blincs_verify::verified_path::wots_wave4] -/
-@[rust_loop_body, rust_fun "blincs_verify::verified_path::wots_wave4"]
-def blincs_verify.verified_path.wots_wave4_loop2.body
-  (ch_base : Std.U64) (b1 : Array Std.U8 14#usize)
-  (ends : Array (Array Std.U8 16#usize) 64#usize)
-  (w_in : Array (Array Std.U8 16#usize) 23#usize)
-  (w_ctr : Array Std.U64 23#usize) (n4 : Std.Usize) :
-  Result (ControlFlow ((Array (Array Std.U8 16#usize) 23#usize) × (Array
-    Std.U64 23#usize) × Std.Usize) ((Array (Array Std.U8 16#usize) 23#usize)
-    × (Array Std.U64 23#usize)))
-  := do
-  if n4 < 12#usize
-  then
-    let i ← 2#usize + n4
-    let i1 ← Array.index_usize b1 i
-    let i2 ← lift (UScalar.cast .Usize i1)
-    let a ← Array.index_usize ends i2
-    let i3 ← 11#usize + n4
-    let a1 ← Array.update w_in i3 a
-    let i4 ← Array.index_usize b1 i
-    let i5 ← blincs_verify.verified_path.wots_ctr ch_base i4 3#u8
-    let a2 ← Array.update w_ctr i3 i5
-    let n41 ← n4 + 1#usize
-    ok (cont (a1, a2, n41))
-  else ok (done (w_in, w_ctr))
-
-/-- [blincs_verify::verified_path::wots_wave4]: loop 2:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 402:4-406:5
-    Name pattern: [blincs_verify::verified_path::wots_wave4] -/
-@[rust_loop, rust_fun "blincs_verify::verified_path::wots_wave4"]
-def blincs_verify.verified_path.wots_wave4_loop2
-  (ch_base : Std.U64) (b1 : Array Std.U8 14#usize)
-  (ends : Array (Array Std.U8 16#usize) 64#usize)
-  (w_in : Array (Array Std.U8 16#usize) 23#usize)
-  (w_ctr : Array Std.U64 23#usize) (n4 : Std.Usize) :
-  Result ((Array (Array Std.U8 16#usize) 23#usize) × (Array Std.U64 23#usize))
-  := do
-  loop
-    (fun (w_in1, w_ctr1, n41) =>
-      blincs_verify.verified_path.wots_wave4_loop2.body ch_base b1 ends w_in1
-      w_ctr1 n41)
-    (w_in, w_ctr, n4)
-
-/-- [blincs_verify::verified_path::wots_wave4]:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 377:0-385:1
-    Name pattern: [blincs_verify::verified_path::wots_wave4] -/
-@[rust_fun "blincs_verify::verified_path::wots_wave4"]
-def blincs_verify.verified_path.wots_wave4
-  {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
-  blincs_verify_kernels.VerifyBackend B) (p : Array Std.U8 32#usize)
-  (ch_base : Std.U64) (b4 : Array Std.U8 6#usize) (b2 : Array Std.U8 12#usize)
-  (b1 : Array Std.U8 14#usize) (ends : Array (Array Std.U8 16#usize) 64#usize)
-  (w_c : Array (Array Std.U8 16#usize) 22#usize) :
-  Result (Array (Array Std.U8 16#usize) 64#usize)
-  := do
-  let a := Array.repeat 16#usize 0#u8
-  let w_in := Array.repeat 23#usize a
-  let w_ctr := Array.repeat 23#usize 0#u64
-  let (w_in1, w_ctr1) ←
-    blincs_verify.verified_path.wots_wave4_loop0 ch_base b4 w_c w_in w_ctr
-      0#usize
-  let (w_in2, w_ctr2) ←
-    blincs_verify.verified_path.wots_wave4_loop1 ch_base b2 ends w_in1 w_ctr1
-      0#usize
-  let (w_in3, w_ctr3) ←
-    blincs_verify.verified_path.wots_wave4_loop2 ch_base b1 ends w_in2 w_ctr2
-      0#usize
-  let w_d ←
-    blincs_verify_kernelsVerifyBackendInst.thash16_in16_x23 p w_in3 w_ctr3
-  blincs_verify.verified_path.scatter_wave4 ends b4 b2 b1 w_d
+  let i ← blincs_verify.shape.hi6 pos
+  let i1 ← 1#u64 <<< 54#i32
+  let i2 ← lift (i ||| i1)
+  let i3 ← lift (UScalar.cast .U64 layer)
+  let i4 ← i3 <<< 49#i32
+  let i5 ← lift (i2 ||| i4)
+  let i6 ← blincs_verify.shape.M40
+  let i7 ← lift (pos &&& i6)
+  let i8 ← i7 <<< 8#i32
+  let i9 ← lift (i5 ||| i8)
+  let i10 ← lift (UScalar.cast .U64 chain)
+  let i11 ← i10 <<< 2#i32
+  let i12 ← lift (i9 ||| i11)
+  let i13 ← lift (UScalar.cast .U64 step)
+  ok (i12 ||| i13)
 
 /-- [blincs_verify::verified_path::wots_verify_pk_with]: loop body 0:
     Source: 'crates/blincs-verify/src/verified_path.rs', lines 417:4-420:5
@@ -3617,76 +3835,364 @@ def blincs_verify.verified_path.wots_verify_pk_with
   blincs_verify.verified_path.quadfold64_with
     blincs_verify_kernelsVerifyBackendInst p layer pos ends4
 
-/-- [blincs_verify::verified_path::walk_ht_path_with]: loop body 0:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 445:4-452:5
-    Name pattern: [blincs_verify::verified_path::walk_ht_path_with]
-    Visibility: public -/
-@[rust_loop_body, rust_fun "blincs_verify::verified_path::walk_ht_path_with"]
-def blincs_verify.verified_path.walk_ht_path_with_loop.body
-  {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
-  blincs_verify_kernels.VerifyBackend B) (p : Array Std.U8 32#usize)
-  (layer : Std.U8) (tree : Std.U64) (hl : Std.U8) (auth : Slice Std.U8)
-  (cur : Array Std.U8 16#usize) (u : Std.U64) (h : Std.U8) :
-  Result (ControlFlow ((Array Std.U8 16#usize) × Std.U64 × Std.U8) (Array
-    Std.U8 16#usize))
+/-- [blincs_verify::verified_path::pack_triple16]: loop body 0:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 99:4-104:5
+    Name pattern: [blincs_verify::verified_path::pack_triple16] -/
+@[rust_loop_body, rust_fun "blincs_verify::verified_path::pack_triple16"]
+def blincs_verify.verified_path.pack_triple16_loop.body
+  (a : Array Std.U8 16#usize) (b : Array Std.U8 16#usize)
+  (c : Array Std.U8 16#usize) (out : Array Std.U8 48#usize) (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 48#usize) × Std.Usize) (Array Std.U8
+    48#usize))
   := do
-  if h <= hl
+  if i < blincs_verify.shape.N
   then
-    let i ← h - 1#u8
-    let i1 ← lift (UScalar.cast .Usize i)
-    let i2 ← i1 * blincs_verify.shape.N
-    let sib ← blincs_verify.verified_path.read_node16 auth i2
-    let i3 ← lift (u &&& 1#u64)
-    let (left, right) ← if i3 = 0#u64
-                          then ok (cur, sib)
-                          else ok (sib, cur)
-    let pair ← blincs_verify.verified_path.pack_pair16 left right
-    let u1 ← u >>> 1#i32
-    let i4 ← blincs_verify.shape.t_ht_node layer tree hl h u1
-    let cur1 ← blincs_verify_kernelsVerifyBackendInst.thash16_in32 p pair i4
-    let h1 ← h + 1#u8
-    ok (cont (cur1, u1, h1))
-  else ok (done cur)
+    let i1 ← Array.index_usize a i
+    let out1 ← Array.update out i i1
+    let i2 ← Array.index_usize b i
+    let i3 ← 16#usize + i
+    let out2 ← Array.update out1 i3 i2
+    let i4 ← Array.index_usize c i
+    let i5 ← 32#usize + i
+    let a1 ← Array.update out2 i5 i4
+    let i6 ← i + 1#usize
+    ok (cont (a1, i6))
+  else ok (done out)
 
-/-- [blincs_verify::verified_path::walk_ht_path_with]: loop 0:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 445:4-452:5
-    Name pattern: [blincs_verify::verified_path::walk_ht_path_with]
-    Visibility: public -/
-@[rust_loop, rust_fun "blincs_verify::verified_path::walk_ht_path_with"]
-def blincs_verify.verified_path.walk_ht_path_with_loop
-  {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
-  blincs_verify_kernels.VerifyBackend B) (p : Array Std.U8 32#usize)
-  (layer : Std.U8) (tree : Std.U64) (hl : Std.U8) (auth : Slice Std.U8)
-  (cur : Array Std.U8 16#usize) (u : Std.U64) (h : Std.U8) :
-  Result (Array Std.U8 16#usize)
+/-- [blincs_verify::verified_path::pack_triple16]: loop 0:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 99:4-104:5
+    Name pattern: [blincs_verify::verified_path::pack_triple16] -/
+@[rust_loop, rust_fun "blincs_verify::verified_path::pack_triple16"]
+def blincs_verify.verified_path.pack_triple16_loop
+  (a : Array Std.U8 16#usize) (b : Array Std.U8 16#usize)
+  (c : Array Std.U8 16#usize) (out : Array Std.U8 48#usize) (i : Std.Usize) :
+  Result (Array Std.U8 48#usize)
   := do
   loop
-    (fun (cur1, u1, h1) =>
-      blincs_verify.verified_path.walk_ht_path_with_loop.body
-      blincs_verify_kernelsVerifyBackendInst p layer tree hl auth cur1 u1 h1)
-    (cur, u, h)
+    (fun (out1, i1) => blincs_verify.verified_path.pack_triple16_loop.body a b
+      c out1 i1)
+    (out, i)
 
-/-- [blincs_verify::verified_path::walk_ht_path_with]:
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 431:0-440:12
-    Name pattern: [blincs_verify::verified_path::walk_ht_path_with]
+/-- [blincs_verify::verified_path::pack_triple16]:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 96:0-96:67
+    Name pattern: [blincs_verify::verified_path::pack_triple16] -/
+@[rust_fun "blincs_verify::verified_path::pack_triple16"]
+def blincs_verify.verified_path.pack_triple16
+  (a : Array Std.U8 16#usize) (b : Array Std.U8 16#usize)
+  (c : Array Std.U8 16#usize) :
+  Result (Array Std.U8 48#usize)
+  := do
+  let out := Array.repeat 48#usize 0#u8
+  blincs_verify.verified_path.pack_triple16_loop a b c out 0#usize
+
+/-- [blincs_verify::shape::t_fors_fold]:
+    Source: 'crates/blincs-verify/src/shape.rs', lines 80:0-80:47
+    Name pattern: [blincs_verify::shape::t_fors_fold]
     Visibility: public -/
-@[rust_fun "blincs_verify::verified_path::walk_ht_path_with"]
-def blincs_verify.verified_path.walk_ht_path_with
+@[rust_fun "blincs_verify::shape::t_fors_fold"]
+def blincs_verify.shape.t_fors_fold
+  (j : Std.U64) (st : Std.U8) : Result Std.U64 := do
+  let i ← blincs_verify.shape.hi6 j
+  let i1 ← 1#u64 <<< 54#i32
+  let i2 ← lift (i ||| i1)
+  let i3 ← 3#u64 <<< 51#i32
+  let i4 ← lift (i2 ||| i3)
+  let i5 ← blincs_verify.shape.M40
+  let i6 ← lift (j &&& i5)
+  let i7 ← i6 <<< 4#i32
+  let i8 ← lift (i4 ||| i7)
+  let i9 ← lift (UScalar.cast .U64 st)
+  ok (i8 ||| i9)
+
+/-- [blincs_verify::verified_path::fold11_with]:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 171:0-171:101
+    Name pattern: [blincs_verify::verified_path::fold11_with]
+    Visibility: public -/
+@[rust_fun "blincs_verify::verified_path::fold11_with"]
+def blincs_verify.verified_path.fold11_with
   {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
   blincs_verify_kernels.VerifyBackend B) (p : Array Std.U8 32#usize)
-  (leaf : Array Std.U8 16#usize) (sig : Slice Std.U8) (auth_off : Std.Usize)
-  (layer : Std.U8) (tree : Std.U64) (hl : Std.U8) (leaf_index : Std.U64) :
+  (j : Std.U64) (roots : Array (Array Std.U8 16#usize) 11#usize) :
   Result (Array Std.U8 16#usize)
   := do
-  let i ← lift (UScalar.cast .Usize hl)
-  let i1 ← i * blincs_verify.shape.N
-  let i2 ← auth_off + i1
-  let auth ←
+  let a ← Array.index_usize roots 0#usize
+  let a1 ← Array.index_usize roots 1#usize
+  let a2 ← Array.index_usize roots 2#usize
+  let a3 ← Array.index_usize roots 3#usize
+  let b0 ← blincs_verify.verified_path.pack_quad16 a a1 a2 a3
+  let a4 ← Array.index_usize roots 4#usize
+  let a5 ← Array.index_usize roots 5#usize
+  let a6 ← Array.index_usize roots 6#usize
+  let a7 ← Array.index_usize roots 7#usize
+  let b1 ← blincs_verify.verified_path.pack_quad16 a4 a5 a6 a7
+  let i ← blincs_verify.shape.t_fors_fold j 0#u8
+  let g0 ← blincs_verify_kernelsVerifyBackendInst.thash16_in64 p b0 i
+  let i1 ← blincs_verify.shape.t_fors_fold j 1#u8
+  let g1 ← blincs_verify_kernelsVerifyBackendInst.thash16_in64 p b1 i1
+  let a8 ← Array.index_usize roots 8#usize
+  let a9 ← Array.index_usize roots 9#usize
+  let a10 ← Array.index_usize roots 10#usize
+  let b2 ← blincs_verify.verified_path.pack_triple16 a8 a9 a10
+  let i2 ← blincs_verify.shape.t_fors_fold j 2#u8
+  let g2 ← blincs_verify_kernelsVerifyBackendInst.thash16_in48 p b2 i2
+  let top ← blincs_verify.verified_path.pack_triple16 g0 g1 g2
+  let i3 ← blincs_verify.shape.t_fors_fold j 3#u8
+  blincs_verify_kernelsVerifyBackendInst.thash16_in48 p top i3
+
+/-- [blincs_verify::shape::t_fors]:
+    Source: 'crates/blincs-verify/src/shape.rs', lines 99:0-99:66
+    Name pattern: [blincs_verify::shape::t_fors]
+    Visibility: public -/
+@[rust_fun "blincs_verify::shape::t_fors"]
+def blincs_verify.shape.t_fors
+  (role : Std.U8) (j : Std.U64) (tree : Std.U8) (low12 : Std.U16) :
+  Result Std.U64
+  := do
+  let i ← blincs_verify.shape.hi6 j
+  let i1 ← lift (UScalar.cast .U64 role)
+  let i2 ← i1 <<< 56#i32
+  let i3 ← lift (i ||| i2)
+  let i4 ← blincs_verify.shape.M40
+  let i5 ← lift (j &&& i4)
+  let i6 ← i5 <<< 16#i32
+  let i7 ← lift (i3 ||| i6)
+  let i8 ← lift (UScalar.cast .U64 tree)
+  let i9 ← i8 <<< 12#i32
+  let i10 ← lift (i7 ||| i9)
+  let i11 ← lift (UScalar.cast .U64 low12)
+  ok (i10 ||| i11)
+
+/-- [blincs_verify::shape::t_fors_leaf]:
+    Source: 'crates/blincs-verify/src/shape.rs', lines 111:0-111:60
+    Name pattern: [blincs_verify::shape::t_fors_leaf]
+    Visibility: public -/
+@[rust_fun "blincs_verify::shape::t_fors_leaf"]
+def blincs_verify.shape.t_fors_leaf
+  (j : Std.U64) (tree : Std.U8) (leaf : Std.U16) : Result Std.U64 := do
+  blincs_verify.shape.t_fors 2#u8 j tree leaf
+
+/-- [blincs_verify::verified_path::verify_fors_with]: loop body 0:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 189:4-193:5
+    Name pattern: [blincs_verify::verified_path::verify_fors_with]
+    Visibility: public -/
+@[rust_loop_body, rust_fun "blincs_verify::verified_path::verify_fors_with"]
+def blincs_verify.verified_path.verify_fors_with_loop0.body
+  (j : Std.U64) (xs : Array Std.U16 11#usize) (fors_sig : Slice Std.U8)
+  (leaves_in : Array (Array Std.U8 16#usize) 11#usize)
+  (leaf_ctrs : Array Std.U64 11#usize) (i : Std.Usize) :
+  Result (ControlFlow ((Array (Array Std.U8 16#usize) 11#usize) × (Array
+    Std.U64 11#usize) × Std.Usize) ((Array (Array Std.U8 16#usize) 11#usize)
+    × (Array Std.U64 11#usize)))
+  := do
+  if i < blincs_verify.shape.FORS_K
+  then
+    let i1 ← i * blincs_verify.shape.N
+    let a ← blincs_verify.verified_path.read_node16 fors_sig i1
+    let a1 ← Array.update leaves_in i a
+    let i2 ← lift (UScalar.cast .U8 i)
+    let i3 ← Array.index_usize xs i
+    let i4 ← blincs_verify.shape.t_fors_leaf j i2 i3
+    let a2 ← Array.update leaf_ctrs i i4
+    let i5 ← i + 1#usize
+    ok (cont (a1, a2, i5))
+  else ok (done (leaves_in, leaf_ctrs))
+
+/-- [blincs_verify::verified_path::verify_fors_with]: loop 0:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 189:4-193:5
+    Name pattern: [blincs_verify::verified_path::verify_fors_with]
+    Visibility: public -/
+@[rust_loop, rust_fun "blincs_verify::verified_path::verify_fors_with"]
+def blincs_verify.verified_path.verify_fors_with_loop0
+  (j : Std.U64) (xs : Array Std.U16 11#usize) (fors_sig : Slice Std.U8)
+  (leaves_in : Array (Array Std.U8 16#usize) 11#usize)
+  (leaf_ctrs : Array Std.U64 11#usize) (i : Std.Usize) :
+  Result ((Array (Array Std.U8 16#usize) 11#usize) × (Array Std.U64 11#usize))
+  := do
+  loop
+    (fun (leaves_in1, leaf_ctrs1, i1) =>
+      blincs_verify.verified_path.verify_fors_with_loop0.body j xs fors_sig
+      leaves_in1 leaf_ctrs1 i1)
+    (leaves_in, leaf_ctrs, i)
+
+/-- [blincs_verify::verified_path::verify_fors_with]: loop body 2:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 205:8-213:9
+    Name pattern: [blincs_verify::verified_path::verify_fors_with]
+    Visibility: public -/
+@[rust_loop_body, rust_fun "blincs_verify::verified_path::verify_fors_with"]
+def blincs_verify.verified_path.verify_fors_with_loop1_loop0.body
+  (fors_sig : Slice Std.U8) (y : Array (Array Std.U8 16#usize) 11#usize)
+  (fors_node_base : Std.U64) (heap_level : Std.U16)
+  (idx : Array Std.U16 11#usize)
+  (pairs : Array (Array Std.U8 32#usize) 11#usize)
+  (node_ctrs : Array Std.U64 11#usize) (off : Std.Usize) (t : Std.Usize) :
+  Result (ControlFlow ((Array Std.U16 11#usize) × (Array (Array Std.U8
+    32#usize) 11#usize) × (Array Std.U64 11#usize) × Std.Usize × Std.Usize)
+    ((Array Std.U16 11#usize) × (Array (Array Std.U8 32#usize) 11#usize) ×
+    (Array Std.U64 11#usize) × Std.Usize))
+  := do
+  if t < blincs_verify.shape.FORS_K
+  then
+    let sib ← blincs_verify.verified_path.read_node16 fors_sig off
+    let off1 ← off + blincs_verify.shape.N
+    let i ← Array.index_usize idx t
+    let i1 ← lift (i &&& 1#u16)
+    let (left, right) ←
+      if i1 = 0#u16
+      then do
+           let a ← Array.index_usize y t
+           ok (a, sib)
+      else do
+           let a ← Array.index_usize y t
+           ok (sib, a)
+    let a ← blincs_verify.verified_path.pack_pair16 left right
+    let a1 ← Array.update pairs t a
+    let i2 ← i >>> 1#i32
+    let idx1 ← Array.update idx t i2
+    let i3 ← lift (UScalar.cast .U64 t)
+    let i4 ← i3 <<< 12#i32
+    let i5 ← lift (fors_node_base ||| i4)
+    let i6 ← Array.index_usize idx1 t
+    let i7 ← lift (heap_level ||| i6)
+    let i8 ← lift (core.convert.num.FromU64U16.from i7)
+    let i9 ← lift (i5 ||| i8)
+    let a2 ← Array.update node_ctrs t i9
+    let t1 ← t + 1#usize
+    ok (cont (idx1, a1, a2, off1, t1))
+  else ok (done (idx, pairs, node_ctrs, off))
+
+/-- [blincs_verify::verified_path::verify_fors_with]: loop 2:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 205:8-213:9
+    Name pattern: [blincs_verify::verified_path::verify_fors_with]
+    Visibility: public -/
+@[rust_loop, rust_fun "blincs_verify::verified_path::verify_fors_with"]
+def blincs_verify.verified_path.verify_fors_with_loop1_loop0
+  (fors_sig : Slice Std.U8) (y : Array (Array Std.U8 16#usize) 11#usize)
+  (idx : Array Std.U16 11#usize)
+  (pairs : Array (Array Std.U8 32#usize) 11#usize)
+  (node_ctrs : Array Std.U64 11#usize) (fors_node_base : Std.U64)
+  (off : Std.Usize) (heap_level : Std.U16) (t : Std.Usize) :
+  Result ((Array Std.U16 11#usize) × (Array (Array Std.U8 32#usize) 11#usize)
+    × (Array Std.U64 11#usize) × Std.Usize)
+  := do
+  loop
+    (fun (idx1, pairs1, node_ctrs1, off1, t1) =>
+      blincs_verify.verified_path.verify_fors_with_loop1_loop0.body fors_sig y
+      fors_node_base heap_level idx1 pairs1 node_ctrs1 off1 t1)
+    (idx, pairs, node_ctrs, off, t)
+
+/-- [blincs_verify::verified_path::verify_fors_with]: loop body 1:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 202:4-216:5
+    Name pattern: [blincs_verify::verified_path::verify_fors_with]
+    Visibility: public -/
+@[rust_loop_body, rust_fun "blincs_verify::verified_path::verify_fors_with"]
+def blincs_verify.verified_path.verify_fors_with_loop1.body
+  {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
+  blincs_verify_kernels.VerifyBackend B) (p : Array Std.U8 32#usize)
+  (fors_sig : Slice Std.U8) (fors_node_base : Std.U64)
+  (y : Array (Array Std.U8 16#usize) 11#usize) (idx : Array Std.U16 11#usize)
+  (pairs : Array (Array Std.U8 32#usize) 11#usize)
+  (node_ctrs : Array Std.U64 11#usize) (off : Std.Usize) (h : Std.Usize) :
+  Result (ControlFlow ((Array (Array Std.U8 16#usize) 11#usize) × (Array
+    Std.U16 11#usize) × (Array (Array Std.U8 32#usize) 11#usize) × (Array
+    Std.U64 11#usize) × Std.Usize × Std.Usize) (Array (Array Std.U8 16#usize)
+    11#usize))
+  := do
+  if h <= blincs_verify.shape.FORS_A
+  then
+    let i ← blincs_verify.shape.FORS_A - h
+    let heap_level ← 1#u16 <<< i
+    let (idx1, pairs1, node_ctrs1, off1) ←
+      blincs_verify.verified_path.verify_fors_with_loop1_loop0 fors_sig y idx
+        pairs node_ctrs fors_node_base off heap_level 0#usize
+    let y1 ←
+      blincs_verify_kernelsVerifyBackendInst.thash16_in32_x11 p pairs1
+        node_ctrs1
+    let h1 ← h + 1#usize
+    ok (cont (y1, idx1, pairs1, node_ctrs1, off1, h1))
+  else ok (done y)
+
+/-- [blincs_verify::verified_path::verify_fors_with]: loop 1:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 202:4-216:5
+    Name pattern: [blincs_verify::verified_path::verify_fors_with]
+    Visibility: public -/
+@[rust_loop, rust_fun "blincs_verify::verified_path::verify_fors_with"]
+def blincs_verify.verified_path.verify_fors_with_loop1
+  {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
+  blincs_verify_kernels.VerifyBackend B) (p : Array Std.U8 32#usize)
+  (fors_sig : Slice Std.U8) (y : Array (Array Std.U8 16#usize) 11#usize)
+  (idx : Array Std.U16 11#usize)
+  (pairs : Array (Array Std.U8 32#usize) 11#usize)
+  (node_ctrs : Array Std.U64 11#usize) (fors_node_base : Std.U64)
+  (off : Std.Usize) (h : Std.Usize) :
+  Result (Array (Array Std.U8 16#usize) 11#usize)
+  := do
+  loop
+    (fun (y1, idx1, pairs1, node_ctrs1, off1, h1) =>
+      blincs_verify.verified_path.verify_fors_with_loop1.body
+      blincs_verify_kernelsVerifyBackendInst p fors_sig fors_node_base y1 idx1
+      pairs1 node_ctrs1 off1 h1)
+    (y, idx, pairs, node_ctrs, off, h)
+
+/-- [blincs_verify::verified_path::verify_fors_with]:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 184:0-184:129
+    Name pattern: [blincs_verify::verified_path::verify_fors_with]
+    Visibility: public -/
+@[rust_fun "blincs_verify::verified_path::verify_fors_with"]
+def blincs_verify.verified_path.verify_fors_with
+  {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
+  blincs_verify_kernels.VerifyBackend B) (p : Array Std.U8 32#usize)
+  (j : Std.U64) (xs : Array Std.U16 11#usize) (sig : Slice Std.U8)
+  (start_off : Std.Usize) :
+  Result (Array Std.U8 16#usize)
+  := do
+  let i ← 1#usize + blincs_verify.shape.FORS_A
+  let i1 ← blincs_verify.shape.FORS_K * i
+  let i2 ← i1 * blincs_verify.shape.N
+  let i3 ← start_off + i2
+  let fors_sig ←
     core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
-      Std.U8) sig { start := auth_off, «end» := i2 }
-  blincs_verify.verified_path.walk_ht_path_with_loop
-    blincs_verify_kernelsVerifyBackendInst p layer tree hl auth leaf leaf_index
-    1#u8
+      Std.U8) sig { start := start_off, «end» := i3 }
+  let a := Array.repeat 16#usize 0#u8
+  let leaves_in := Array.repeat 11#usize a
+  let leaf_ctrs := Array.repeat 11#usize 0#u64
+  let (leaves_in1, leaf_ctrs1) ←
+    blincs_verify.verified_path.verify_fors_with_loop0 j xs fors_sig leaves_in
+      leaf_ctrs 0#usize
+  let y ←
+    blincs_verify_kernelsVerifyBackendInst.thash16_in16_x11 p leaves_in1
+      leaf_ctrs1
+  let a1 := Array.repeat 32#usize 0#u8
+  let pairs := Array.repeat 11#usize a1
+  let node_ctrs := Array.repeat 11#usize 0#u64
+  let fors_node_base ← blincs_verify.shape.t_fors 3#u8 j 0#u8 0#u16
+  let off ← blincs_verify.shape.FORS_K * blincs_verify.shape.N
+  let y1 ←
+    blincs_verify.verified_path.verify_fors_with_loop1
+      blincs_verify_kernelsVerifyBackendInst p fors_sig y xs pairs node_ctrs
+      fors_node_base off 1#usize
+  blincs_verify.verified_path.fold11_with
+    blincs_verify_kernelsVerifyBackendInst p j y1
+
+/-- [blincs_verify::shape::{blincs_verify::shape::Shape}::height]:
+    Source: 'crates/blincs-verify/src/shape.rs', lines 293:4-293:49
+    Name pattern: [blincs_verify::shape::{blincs_verify::shape::Shape}::height]
+    Visibility: public -/
+@[rust_fun "blincs_verify::shape::{blincs_verify::shape::Shape}::height"]
+def blincs_verify.shape.Shape.height
+  (self : blincs_verify.shape.Shape) (layer : Std.Usize) : Result Std.U8 := do
+  let i ← lift (UScalar.cast .Usize self.d)
+  if layer < i
+  then Array.index_usize self.heights layer
+  else ok 0#u8
+
+/-- [blincs_verify::shape::{blincs_verify::shape::Shape}::layers]:
+    Source: 'crates/blincs-verify/src/shape.rs', lines 287:4-287:38
+    Name pattern: [blincs_verify::shape::{blincs_verify::shape::Shape}::layers]
+    Visibility: public -/
+@[rust_fun "blincs_verify::shape::{blincs_verify::shape::Shape}::layers"]
+def blincs_verify.shape.Shape.layers
+  (self : blincs_verify.shape.Shape) : Result Std.Usize := do
+  ok (UScalar.cast .Usize self.d)
 
 /-- [blincs_verify::verified_path::reconstruct_root_from_x_with]: loop body 0:
     Source: 'crates/blincs-verify/src/verified_path.rs', lines 467:4-480:5
@@ -3775,46 +4281,629 @@ def blincs_verify.verified_path.reconstruct_root_from_x_with
     blincs_verify_kernelsVerifyBackendInst hdr.shape hdr.p sig off1 cur j
     layers 0#usize
 
-/-- Trait implementation: [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}]
-    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 24:0-24:42
-    Name pattern: [blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>] -/
-@[reducible, rust_trait_impl
-  "blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>"]
+/-- [blincs_verify::verified_path::compute_vk_with]:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 158:0-158:119
+    Name pattern: [blincs_verify::verified_path::compute_vk_with]
+    Visibility: public -/
+@[rust_fun "blincs_verify::verified_path::compute_vk_with"]
+def blincs_verify.verified_path.compute_vk_with
+  {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
+  blincs_verify_kernels.VerifyBackend B) (p : Array Std.U8 32#usize)
+  (root : Array Std.U8 16#usize) (shape4 : Array Std.U8 4#usize) :
+  Result (Array Std.U8 24#usize)
+  := do
+  blincs_verify_kernelsVerifyBackendInst.vk_commit_24 p root shape4
+
+/-- [blincs_verify::verified_path::pack_pair32]: loop body 0:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 87:4-91:5
+    Name pattern: [blincs_verify::verified_path::pack_pair32] -/
+@[rust_loop_body, rust_fun "blincs_verify::verified_path::pack_pair32"]
+def blincs_verify.verified_path.pack_pair32_loop.body
+  (a : Array Std.U8 32#usize) (b : Array Std.U8 32#usize)
+  (out : Array Std.U8 64#usize) (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 64#usize) × Std.Usize) (Array Std.U8
+    64#usize))
+  := do
+  if i < 32#usize
+  then
+    let i1 ← Array.index_usize a i
+    let out1 ← Array.update out i i1
+    let i2 ← Array.index_usize b i
+    let i3 ← 32#usize + i
+    let a1 ← Array.update out1 i3 i2
+    let i4 ← i + 1#usize
+    ok (cont (a1, i4))
+  else ok (done out)
+
+/-- [blincs_verify::verified_path::pack_pair32]: loop 0:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 87:4-91:5
+    Name pattern: [blincs_verify::verified_path::pack_pair32] -/
+@[rust_loop, rust_fun "blincs_verify::verified_path::pack_pair32"]
+def blincs_verify.verified_path.pack_pair32_loop
+  (a : Array Std.U8 32#usize) (b : Array Std.U8 32#usize)
+  (out : Array Std.U8 64#usize) (i : Std.Usize) :
+  Result (Array Std.U8 64#usize)
+  := do
+  loop
+    (fun (out1, i1) => blincs_verify.verified_path.pack_pair32_loop.body a b
+      out1 i1)
+    (out, i)
+
+/-- [blincs_verify::verified_path::pack_pair32]:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 84:0-84:54
+    Name pattern: [blincs_verify::verified_path::pack_pair32] -/
+@[rust_fun "blincs_verify::verified_path::pack_pair32"]
+def blincs_verify.verified_path.pack_pair32
+  (a : Array Std.U8 32#usize) (b : Array Std.U8 32#usize) :
+  Result (Array Std.U8 64#usize)
+  := do
+  let out := Array.repeat 64#usize 0#u8
+  blincs_verify.verified_path.pack_pair32_loop a b out 0#usize
+
+/-- [blincs_verify::shape::T_H_MSG_X]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 122:0-122:24
+    Name pattern: [blincs_verify::shape::T_H_MSG_X]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const "blincs_verify::shape::T_H_MSG_X"]
+def blincs_verify.shape.T_H_MSG_X : Result Std.U64 :=
+  blincs_verify.shape.t_kdf 1#u8 0#u64
+
+/-- [blincs_verify::verified_path::derive_x_with]:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 151:0-151:107
+    Name pattern: [blincs_verify::verified_path::derive_x_with]
+    Visibility: public -/
+@[rust_fun "blincs_verify::verified_path::derive_x_with"]
+def blincs_verify.verified_path.derive_x_with
+  {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
+  blincs_verify_kernels.VerifyBackend B) (p : Array Std.U8 32#usize)
+  (d_msg : Array Std.U8 32#usize) (r : Array Std.U8 32#usize) :
+  Result (Array Std.U8 32#usize)
+  := do
+  let blk64 ← blincs_verify.verified_path.pack_pair32 d_msg r
+  let i ← blincs_verify.shape.T_H_MSG_X
+  blincs_verify_kernelsVerifyBackendInst.thash32_in64 p blk64 i
+
+/-- [blincs_verify::verified_path::verify_parsed_from_d_msg_with]:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 510:0-510:142
+    Name pattern: [blincs_verify::verified_path::verify_parsed_from_d_msg_with]
+    Visibility: public -/
+@[rust_fun "blincs_verify::verified_path::verify_parsed_from_d_msg_with"]
+def blincs_verify.verified_path.verify_parsed_from_d_msg_with
+  {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
+  blincs_verify_kernels.VerifyBackend B) (vk : Array Std.U8 24#usize)
+  (hdr : blincs_verify.verified_path.ParsedHeader)
+  (d_msg : Array Std.U8 32#usize) (sig : Slice Std.U8) :
+  Result Bool
+  := do
+  let x ←
+    blincs_verify.verified_path.derive_x_with
+      blincs_verify_kernelsVerifyBackendInst hdr.p d_msg hdr.r
+  let root ←
+    blincs_verify.verified_path.reconstruct_root_from_x_with
+      blincs_verify_kernelsVerifyBackendInst hdr x sig
+  let a ← blincs_verify.shape.Shape.to_bytes hdr.shape
+  let candidate_vk ←
+    blincs_verify.verified_path.compute_vk_with
+      blincs_verify_kernelsVerifyBackendInst hdr.p root a
+  blincs_verify_kernelsVerifyBackendInst.ct_eq_24 candidate_vk vk
+
+/-- [blincs_verify::verified_path::{blincs_verify::verified_path::VerifierState<H>}::verify_with]:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 555:4-555:92
+    Name pattern: [blincs_verify::verified_path::{blincs_verify::verified_path::VerifierState<@H>}::verify_with]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify::verified_path::{blincs_verify::verified_path::VerifierState<@H>}::verify_with"]
+def blincs_verify.verified_path.VerifierState.verify_with
+  {H : Type _} {B : Type _} (blincs_verify_kernelsStreamHasherInst :
+  blincs_verify_kernels.StreamHasher H) (blincs_verify_kernelsVerifyBackendInst
+  : blincs_verify_kernels.VerifyBackend B)
+  (self : blincs_verify.verified_path.VerifierState H)
+  (signature : Slice Std.U8) :
+  Result (core.result.Result Unit blincs_verify.VerifyError)
+  := do
+  let d_msg ← blincs_verify_kernelsStreamHasherInst.finalize self.hasher
+  let b ←
+    blincs_verify.verified_path.verify_parsed_from_d_msg_with
+      blincs_verify_kernelsVerifyBackendInst self.vk self.hdr d_msg signature
+  if b
+  then ok (core.result.Result.Ok ())
+  else ok (core.result.Result.Err blincs_verify.VerifyError.InvalidSignature)
+
+/-- [blincs_verify::shape::FORS_T]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 21:0-21:23
+    Name pattern: [blincs_verify::shape::FORS_T]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const "blincs_verify::shape::FORS_T"]
+def blincs_verify.shape.FORS_T : Result Std.Usize :=
+  1#usize <<< blincs_verify.shape.FORS_A
+
+/-- [blincs_verify::shape::WOTS_STEPS]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 28:0-28:24
+    Name pattern: [blincs_verify::shape::WOTS_STEPS]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const "blincs_verify::shape::WOTS_STEPS"]
+def blincs_verify.shape.WOTS_STEPS : Std.U8 := 4#u8
+
+/-- [blincs_verify::shape::t_wots_prf]:
+    Source: 'crates/blincs-verify/src/shape.rs', lines 68:0-68:61
+    Name pattern: [blincs_verify::shape::t_wots_prf]
+    Visibility: public -/
+@[rust_fun "blincs_verify::shape::t_wots_prf"]
+def blincs_verify.shape.t_wots_prf
+  (layer : Std.U8) (pos : Std.U64) (pair : Std.U8) : Result Std.U64 := do
+  let i ← blincs_verify.shape.hi6 pos
+  let i1 ← 1#u64 <<< 54#i32
+  let i2 ← lift (i ||| i1)
+  let i3 ← 1#u64 <<< 51#i32
+  let i4 ← lift (i2 ||| i3)
+  let i5 ← lift (UScalar.cast .U64 layer)
+  let i6 ← i5 <<< 49#i32
+  let i7 ← lift (i4 ||| i6)
+  let i8 ← blincs_verify.shape.M40
+  let i9 ← lift (pos &&& i8)
+  let i10 ← i9 <<< 5#i32
+  let i11 ← lift (i7 ||| i10)
+  let i12 ← lift (UScalar.cast .U64 pair)
+  ok (i11 ||| i12)
+
+/-- [blincs_verify::shape::t_fors_prf]:
+    Source: 'crates/blincs-verify/src/shape.rs', lines 105:0-105:59
+    Name pattern: [blincs_verify::shape::t_fors_prf]
+    Visibility: public -/
+@[rust_fun "blincs_verify::shape::t_fors_prf"]
+def blincs_verify.shape.t_fors_prf
+  (j : Std.U64) (tree : Std.U8) (pair : Std.U16) : Result Std.U64 := do
+  blincs_verify.shape.t_fors 1#u8 j tree pair
+
+/-- [blincs_verify::shape::t_fors_node]:
+    Source: 'crates/blincs-verify/src/shape.rs', lines 117:0-117:64
+    Name pattern: [blincs_verify::shape::t_fors_node]
+    Visibility: public -/
+@[rust_fun "blincs_verify::shape::t_fors_node"]
+def blincs_verify.shape.t_fors_node
+  (j : Std.U64) (tree : Std.U8) (h : Std.U8) (u : Std.U16) :
+  Result Std.U64
+  := do
+  let i ← lift (UScalar.cast .U8 blincs_verify.shape.FORS_A)
+  let i1 ← i - h
+  let i2 ← 1#u16 <<< i1
+  let i3 ← i2 + u
+  blincs_verify.shape.t_fors 3#u8 j tree i3
+
+/-- [blincs_verify::shape::T_H_SALT_OUT]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 123:0-123:27
+    Name pattern: [blincs_verify::shape::T_H_SALT_OUT]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const "blincs_verify::shape::T_H_SALT_OUT"]
+def blincs_verify.shape.T_H_SALT_OUT : Result Std.U64 :=
+  blincs_verify.shape.t_kdf 2#u8 0#u64
+
+/-- [blincs_verify::shape::T_H_SALT_IN]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 124:0-124:26
+    Name pattern: [blincs_verify::shape::T_H_SALT_IN]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const "blincs_verify::shape::T_H_SALT_IN"]
+def blincs_verify.shape.T_H_SALT_IN : Result Std.U64 :=
+  blincs_verify.shape.t_kdf 3#u8 0#u64
+
+/-- [blincs_verify::shape::T_SK_PRF]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 126:0-126:23
+    Name pattern: [blincs_verify::shape::T_SK_PRF]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const "blincs_verify::shape::T_SK_PRF"]
+def blincs_verify.shape.T_SK_PRF : Result Std.U64 :=
+  blincs_verify.shape.t_kdf 14#u8 0#u64
+
+/-- [blincs_verify::shape::T_SK_TREE]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 127:0-127:24
+    Name pattern: [blincs_verify::shape::T_SK_TREE]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const "blincs_verify::shape::T_SK_TREE"]
+def blincs_verify.shape.T_SK_TREE : Result Std.U64 :=
+  blincs_verify.shape.t_kdf 14#u8 1#u64
+
+/-- [blincs_verify::shape::T_PK_SEED]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 128:0-128:24
+    Name pattern: [blincs_verify::shape::T_PK_SEED]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const "blincs_verify::shape::T_PK_SEED"]
+def blincs_verify.shape.T_PK_SEED : Result Std.U64 :=
+  blincs_verify.shape.t_kdf 14#u8 4#u64
+
+/-- [blincs_verify::shape::{blincs_verify::shape::Shape}::VOLATILE_10_10_14]
+    Source: 'crates/blincs-verify/src/shape.rs', lines 172:4-172:37
+    Name pattern: [blincs_verify::shape::{blincs_verify::shape::Shape}::VOLATILE_10_10_14]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const
+  "blincs_verify::shape::{blincs_verify::shape::Shape}::VOLATILE_10_10_14"]
+def blincs_verify.shape.Shape.VOLATILE_10_10_14 : blincs_verify.shape.Shape :=
+  {
+    raw := (Array.make 4#usize [ 42#u8, 138#u8, 3#u8, 8#u8 ]),
+    d := 3#u8,
+    heights := (Array.make 4#usize [ 10#u8, 10#u8, 14#u8, 0#u8 ]),
+    total_height := 34#u8,
+    has_e_hi := false
+  }
+
+/-- [blincs_verify::verified_path::hash_d_msg_framed_with]:
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 165:0-165:106
+    Name pattern: [blincs_verify::verified_path::hash_d_msg_framed_with]
+    Visibility: public -/
+@[rust_fun "blincs_verify::verified_path::hash_d_msg_framed_with"]
+def blincs_verify.verified_path.hash_d_msg_framed_with
+  {B : Type _} (blincs_verify_kernelsVerifyBackendInst :
+  blincs_verify_kernels.VerifyBackend B) (k_msg : Array Std.U8 32#usize)
+  (ctx : Slice Std.U8) (msg : Slice Std.U8) :
+  Result (Array Std.U8 32#usize)
+  := do
+  blincs_verify_kernelsVerifyBackendInst.hash_d_msg_framed k_msg ctx msg
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::SignBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::wots_chains_64_step4]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 294:4-294:96
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::wots_chains_64_step4]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::wots_chains_64_step4"]
 def
-  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend
-  : blincs_verify_kernels.VerifyBackend
-  blincs_verify_kernels.servil.Blake3ServilBackend := {
-  thash16_in16 :=
-    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in16
-  thash16_in32 :=
-    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in32
-  thash16_in48 :=
-    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in48
-  thash16_in64 :=
-    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in64
-  thash32_in60 :=
-    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash32_in60
-  thash32_in64 :=
-    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash32_in64
-  vk_commit_24 :=
-    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.vk_commit_24
-  ct_eq_24 :=
-    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.ct_eq_24
-  thash16_in16_x11 :=
-    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in16_x11
-  thash16_in32_x11 :=
-    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in32_x11
-  thash16_in16_x22 :=
-    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in16_x22
-  thash16_in16_x23 :=
-    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in16_x23
-  thash16_quad64_x16 :=
-    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_quad64_x16
-  thash16_quad16_x4 :=
-    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_quad16_x4
-  hash_d_msg_framed :=
-    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.hash_d_msg_framed
-}
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsSignBackend.wots_chains_64_step4
+  (p : Array Std.U8 32#usize) (raw : Array (Array Std.U8 16#usize) 64#usize)
+  (base_ctr : Std.U64) :
+  Result (Array (Array Std.U8 16#usize) 64#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let a := Array.repeat 16#usize 0#u8
+  let out := Array.repeat 64#usize a
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      p)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice raw)
+  let (s1, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s2 ←
+    blake3_servil_core.throughput.Compressor.compress_chains_16_strided_trunc16
+      c1 s base_ctr 4#u32 4#u32 s1
+  ok (to_slice_mut_back s2)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::SignBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::wots_chains_64_step1]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 286:4-286:96
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::wots_chains_64_step1]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::wots_chains_64_step1"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsSignBackend.wots_chains_64_step1
+  (p : Array Std.U8 32#usize) (cur : Array (Array Std.U8 16#usize) 64#usize)
+  (base_ctr : Std.U64) :
+  Result (Array (Array Std.U8 16#usize) 64#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let a := Array.repeat 16#usize 0#u8
+  let out := Array.repeat 64#usize a
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      p)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice cur)
+  let (s1, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s2 ←
+    blake3_servil_core.throughput.Compressor.compress_chains_16_strided_trunc16
+      c1 s base_ctr 4#u32 1#u32 s1
+  ok (to_slice_mut_back s2)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::SignBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::wots_prf_64]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 277:4-277:71
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::wots_prf_64]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::wots_prf_64"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsSignBackend.wots_prf_64
+  (sk_tree : Array Std.U8 32#usize) (base_ctr : Std.U64) :
+  Result (Array (Array Std.U8 16#usize) 64#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let a := Array.repeat 16#usize 0#u8
+  let out := Array.repeat 64#usize a
+  let (s, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let (s1, as_flattened_mut_back) ← core.slice.SliceArray.as_flattened_mut s
+  let ((pairs, s2), as_chunks_mut_back) ←
+    core.slice.Slice.as_chunks_mut 32#usize s1
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      sk_tree)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s3 ← lift (Array.to_slice (Std.Array.empty Std.U8))
+  let (s4, index_mut_back) ←
+    core.slice.index.Slice.index_mut
+      (core.slice.index.SliceIndexRangeToUsizeSlice (Array Std.U8 32#usize))
+      pairs { «end» := 32#usize }
+  let s5 ←
+    blake3_servil_core.throughput.Compressor.compress_counter_range c1 s3
+      base_ctr s4
+  let pairs1 := index_mut_back s5
+  let s6 := as_chunks_mut_back (pairs1, s2)
+  let s7 := as_flattened_mut_back s6
+  ok (to_slice_mut_back s7)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::SignBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::fors_leaves_4]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 269:4-269:88
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::fors_leaves_4]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::fors_leaves_4"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsSignBackend.fors_leaves_4
+  (p : Array Std.U8 32#usize) (raw4 : Array (Array Std.U8 16#usize) 4#usize)
+  (base_ctr : Std.U64) :
+  Result (Array (Array Std.U8 16#usize) 4#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let a := Array.repeat 16#usize 0#u8
+  let out := Array.repeat 4#usize a
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      p)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice raw4)
+  let (s1, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s2 ←
+    blake3_servil_core.throughput.Compressor.compress_chains_16_strided_trunc16
+      c1 s base_ctr 1#u32 1#u32 s1
+  ok (to_slice_mut_back s2)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::SignBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::fors_prf_4]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 260:4-260:69
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::fors_prf_4]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::fors_prf_4"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsSignBackend.fors_prf_4
+  (sk_tree : Array Std.U8 32#usize) (base_ctr : Std.U64) :
+  Result (Array (Array Std.U8 16#usize) 4#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let a := Array.repeat 16#usize 0#u8
+  let out := Array.repeat 4#usize a
+  let (s, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let (s1, as_flattened_mut_back) ← core.slice.SliceArray.as_flattened_mut s
+  let ((pairs, s2), as_chunks_mut_back) ←
+    core.slice.Slice.as_chunks_mut 32#usize s1
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      sk_tree)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s3 ← lift (Array.to_slice (Std.Array.empty Std.U8))
+  let (s4, index_mut_back) ←
+    core.slice.index.Slice.index_mut
+      (core.slice.index.SliceIndexRangeToUsizeSlice (Array Std.U8 32#usize))
+      pairs { «end» := 2#usize }
+  let s5 ←
+    blake3_servil_core.throughput.Compressor.compress_counter_range c1 s3
+      base_ctr s4
+  let pairs1 := index_mut_back s5
+  let s6 := as_chunks_mut_back (pairs1, s2)
+  let s7 := as_flattened_mut_back s6
+  ok (to_slice_mut_back s7)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::SignBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::ct_eq_16]: loop body 0:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 252:8-255:9
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::ct_eq_16]
+    Visibility: public -/
+@[rust_loop_body, rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::ct_eq_16"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsSignBackend.ct_eq_16_loop.body
+  (a : Array Std.U8 16#usize) (b : Array Std.U8 16#usize) (diff : Std.U8)
+  (i : Std.Usize) :
+  Result (ControlFlow (Std.U8 × Std.Usize) Std.U8)
+  := do
+  if i < 16#usize
+  then
+    let i1 ← Array.index_usize a i
+    let i2 ← Array.index_usize b i
+    let i3 ← lift (i1 ^^^ i2)
+    let diff1 ← lift (diff ||| i3)
+    let i4 ← i + 1#usize
+    ok (cont (diff1, i4))
+  else ok (done diff)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::SignBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::ct_eq_16]: loop 0:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 252:8-255:9
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::ct_eq_16]
+    Visibility: public -/
+@[rust_loop, rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::ct_eq_16"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsSignBackend.ct_eq_16_loop
+  (a : Array Std.U8 16#usize) (b : Array Std.U8 16#usize) (diff : Std.U8)
+  (i : Std.Usize) :
+  Result Std.U8
+  := do
+  loop
+    (fun (diff1, i1) =>
+      blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsSignBackend.ct_eq_16_loop.body
+      a b diff1 i1)
+    (diff, i)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::SignBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::ct_eq_16]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 249:4-249:51
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::ct_eq_16]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::ct_eq_16"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsSignBackend.ct_eq_16
+  (a : Array Std.U8 16#usize) (b : Array Std.U8 16#usize) : Result Bool := do
+  let diff ←
+    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsSignBackend.ct_eq_16_loop
+      a b 0#u8 0#usize
+  let i ← core.hint.black_box diff
+  ok (i = 0#u8)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::SignBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::hash_d_salt_framed]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 220:4-220:78
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::hash_d_salt_framed]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::hash_d_salt_framed"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsSignBackend.hash_d_salt_framed
+  (k_in : Array Std.U8 32#usize) (ctx : Slice Std.U8) (msg : Slice Std.U8) :
+  Result (Array Std.U8 32#usize)
+  := do
+  let i := Slice.len ctx
+  massert (i <= 255#usize)
+  blincs_verify_kernels.servil.init
+  let i1 := Slice.len ctx
+  let prefix_len ← 10#usize + i1
+  let i2 := Slice.len msg
+  let tot ← prefix_len + i2
+  if tot <= 64#usize
+  then
+    let blk := Array.repeat 64#usize 0#u8
+    let blk1 ← Array.update blk 8#usize 0#u8
+    let i3 := Slice.len ctx
+    let i4 ← lift (UScalar.cast .U8 i3)
+    let blk2 ← Array.update blk1 9#usize i4
+    let (s, index_mut_back) ←
+      core.array.Array.index_mut (core.ops.index.IndexMutSlice
+        (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) blk2
+        { start := 10#usize, «end» := prefix_len }
+    let s1 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s ctx
+    let blk3 := index_mut_back s1
+    let (s2, index_mut_back1) ←
+      core.array.Array.index_mut (core.ops.index.IndexMutSlice
+        (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) blk3
+        { start := prefix_len, «end» := tot }
+    let s3 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s2 msg
+    let c ←
+      blake3_servil_core.throughput.Compressor.new
+        (blake3_servil_core.Mode.Keyed k_in)
+    let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+    let blk4 := index_mut_back1 s3
+    let s4 ←
+      core.array.Array.index (core.ops.index.IndexSlice
+        (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)) blk4
+        { «end» := tot }
+    let h ← blake3_servil_core.throughput.Compressor.compress_at c1 s4 0#u64
+    blake3_servil_core.Hash.as_bytes h
+  else
+    if tot <= 1024#usize
+    then
+      let buf := Array.repeat 1024#usize 0#u8
+      let buf1 ← Array.update buf 8#usize 0#u8
+      let i3 := Slice.len ctx
+      let i4 ← lift (UScalar.cast .U8 i3)
+      let buf2 ← Array.update buf1 9#usize i4
+      let (s, index_mut_back) ←
+        core.array.Array.index_mut (core.ops.index.IndexMutSlice
+          (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) buf2
+          { start := 10#usize, «end» := prefix_len }
+      let s1 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s ctx
+      let buf3 := index_mut_back s1
+      let (s2, index_mut_back1) ←
+        core.array.Array.index_mut (core.ops.index.IndexMutSlice
+          (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) buf3
+          { start := prefix_len, «end» := tot }
+      let s3 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s2 msg
+      let th ←
+        blake3_servil_core.throughput.TreeHasher.new
+          (blake3_servil_core.Mode.Keyed k_in)
+      let th1 ← blake3_servil_core.throughput.TreeHasher.on_this_core th
+      let buf4 := index_mut_back1 s3
+      let s4 ←
+        core.array.Array.index (core.ops.index.IndexSlice
+          (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)) buf4
+          { «end» := tot }
+      let h ← blake3_servil_core.throughput.TreeHasher.hash th1 s4
+      blake3_servil_core.Hash.as_bytes h
+    else
+      let i3 ← lift (UScalar.cast .U64 tot)
+      let h ←
+        blake3_servil_core.incremental.Hasher.new
+          (blake3_servil_core.Mode.Keyed k_in) (some i3)
+      let i4 := Slice.len ctx
+      let i5 ← lift (UScalar.cast .U8 i4)
+      let s ←
+        lift (Array.to_slice
+          (Array.make 10#usize [
+            0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, i5
+            ]))
+      let (h1, update_back) ←
+        blake3_servil_core.incremental.Hasher.update h s
+      let h2 := update_back h1
+      let (h3, update_back1) ←
+        blake3_servil_core.incremental.Hasher.update h2 ctx
+      let h4 := update_back1 h3
+      let (h5, update_back2) ←
+        blake3_servil_core.incremental.Hasher.update h4 msg
+      let h6 := update_back2 h5
+      let h7 ← blake3_servil_core.incremental.Hasher.finalize h6
+      blake3_servil_core.Hash.as_bytes h7
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::SignBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash32_in36]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 214:4-214:79
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash32_in36]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash32_in36"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsSignBackend.thash32_in36
+  (key : Array Std.U8 32#usize) (input : Array Std.U8 36#usize)
+  (counter : Std.U64) :
+  Result (Array Std.U8 32#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice input)
+  let h ← blake3_servil_core.throughput.Compressor.compress_at c1 s counter
+  blake3_servil_core.Hash.as_bytes h
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::SignBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash32_in32]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 208:4-208:79
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash32_in32]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash32_in32"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsSignBackend.thash32_in32
+  (key : Array Std.U8 32#usize) (input : Array Std.U8 32#usize)
+  (counter : Std.U64) :
+  Result (Array Std.U8 32#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice input)
+  let h ← blake3_servil_core.throughput.Compressor.compress_at c1 s counter
+  blake3_servil_core.Hash.as_bytes h
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::SignBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash32_in4]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 202:4-202:77
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash32_in4]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::SignBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash32_in4"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsSignBackend.thash32_in4
+  (key : Array Std.U8 32#usize) (input : Array Std.U8 4#usize)
+  (counter : Std.U64) :
+  Result (Array Std.U8 32#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice input)
+  let h ← blake3_servil_core.throughput.Compressor.compress_at c1 s counter
+  blake3_servil_core.Hash.as_bytes h
 
 /-- Trait implementation: [blincs_verify_kernels::servil::{impl blincs_verify_kernels::SignBackend for blincs_verify_kernels::servil::Blake3ServilBackend}]
     Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 200:0-200:40

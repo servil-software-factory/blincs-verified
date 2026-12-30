@@ -275,11 +275,10 @@ theorem u32_ofNat_eq {x : Std.U32} {n : Nat} (h : x.val = n) :
 
 /-- Exact cryptographic soundness contract for ANY implementation `B` of `VerifyBackend`.
     - Proved consistent and inhabited inside Lean (`verify_backend_sound_inhabited`).
-    - At runtime, `Blake3ServilBackend` (`crates/blincs-verify-kernels/src/servil.rs`) is an
-      unextracted thin adapter delegating to upstream Z3 + Lean-verified `blake3-servil-core`,
-      checked against the BLINCS KATs and streaming/boundary parity suites
-      (`tests/verified_parity.rs`, `tests/kats_and_quorum.rs`) rather than via a Lean
-      refinement proof of `servil.rs` itself. -/
+    - Discharged directly for the live-extracted `Blake3ServilBackend`
+      (`crates/blincs-verify-kernels/src/servil.rs`) in `ServilVerifyProof.lean`
+      (`rust_servil_verify_backend_sound`) against the 12-hook `blake3-servil-core 0.21.0`
+      functional contract `Blake3CoreVerifySound` (see `verify/README.md`). -/
 structure VerifyBackendSound {T : Type _} (B : blincs_verify_kernels.VerifyBackend T) : Prop where
   thash16_in16_spec :
     ∀ (k : Array Std.U8 32#usize) (inp : Array Std.U8 16#usize) (ctr : Std.U64),

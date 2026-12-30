@@ -1,10 +1,13 @@
 /-
   check_axioms.lean — Axiom audit for the entire flagship `blincs_verify` + `#![no_std]`
-  `CompactSigningKey` Lean 4.36.0 proof (zero `PureBackend` fallback).
+  `CompactSigningKey` + live-extracted `crates/blincs-verify-kernels/src/servil.rs` +
+  upstream C2SP `Blake3.lean` equivalence Lean 4.36.0 proof (zero `PureBackend` fallback).
   Asserts (and prints) that EVERY major theorem depends ONLY on Lean's three standard
   foundational axioms: `[propext, Classical.choice, Quot.sound]`.
   (NO `sorryAx`, NO `Lean.ofReduceBool`, NO `Lean.trustCompiler`, NO custom axioms!)
 -/
+import C2spBlake3Equiv
+import ServilVerifyProof
 import EndToEndFlagshipProof
 import Base32Proof
 import QuorumAndBatchProof
@@ -12,12 +15,20 @@ import StreamingVerifierProof
 import SignerSpec
 import SignerBridge
 import SignerBackendProof
+import ServilSignerProof
 import SignerCoreProof
 import SignerProof
 import StreamingSignerProof
 
+#print axioms C2spBlake3Equiv.blake3CompressCV_eq_c2sp
+#print axioms C2spBlake3Equiv.thash32_eq_c2sp
+#print axioms C2spBlake3Equiv.vkCommit24_eq_c2sp_hash
+#print axioms C2spBlake3Equiv.blake3Keyed_eq_c2sp_keyed_hash
 #print axioms BlincsFlagshipProof.verify_backend_sound_inhabited
 #print axioms BlincsFlagshipProof.rust_hash_d_msg_framed_with_spec
+#print axioms BlincsServilVerifyProof.blake3_core_verify_sound_inhabited
+#print axioms BlincsServilVerifyProof.blake3Keyed_le64_eq_thash32
+#print axioms BlincsServilVerifyProof.rust_servil_verify_backend_sound
 #print axioms BlincsShapeProof.rust_shape_from_bytes_spec
 #print axioms BlincsShapeProof.rust_shape_from_bytes_opt_spec
 #print axioms BlincsShapeProof.rust_parse_and_validate_header_spec
@@ -44,6 +55,7 @@ import StreamingSignerProof
 #print axioms BlincsQuorumProof.rust_verify_quorum_flat_with_iff_spec
 #print axioms BlincsQuorumProof.rust_verify_quorum_flat_iff_spec
 #print axioms BlincsStreamingProof.stream_hasher_sound_inhabited
+#print axioms BlincsStreamingProof.rust_servil_stream_hasher_sound
 #print axioms BlincsStreamingProof.rust_verifier_state_new_with_spec
 #print axioms BlincsStreamingProof.rust_verifier_state_update_spec
 #print axioms BlincsStreamingProof.rust_verifier_state_verify_with_spec
@@ -53,6 +65,9 @@ import StreamingSignerProof
 #print axioms BlincsSignerSpec.isCanonicalCompactSig_unique
 #print axioms BlincsSignerBackendProof.sign_backend_sound_inhabited
 #print axioms BlincsSignerBackendProof.signer_stream_hasher_sound_inhabited
+#print axioms BlincsServilSignerProof.blake3_core_sign_sound_inhabited
+#print axioms BlincsServilSignerProof.rust_servil_sign_backend_sound
+#print axioms BlincsServilSignerProof.rust_servil_signer_stream_hasher_sound
 #print axioms BlincsSignerProof.rust_ct_eq_bytes_spec
 #print axioms BlincsSignerProof.rust_secret_key_derive_with_spec
 #print axioms BlincsSignerProof.rust_prepare_sign_slice_with_spec

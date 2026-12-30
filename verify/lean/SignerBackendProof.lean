@@ -33,6 +33,7 @@ structure SignBackendSound {T : Type _} (S : blincs.blincs_verify_kernels.SignBa
   hash_d_salt_framed_spec : ∀ (k_in : Array Std.U8 32#usize) (ctx msg : Slice Std.U8),
     ctx.val.length ≤ 255 →
     10 + ctx.val.length + msg.val.length ≤ 1024 * (2 ^ 54 - 1) →
+    10 + ctx.val.length + msg.val.length ≤ Usize.max →
     S.hash_d_salt_framed k_in ctx msg ⦃ out =>
       bytesToList out = blake3Keyed (bytesToList k_in) (saltFrame (sliceToList ctx) (sliceToList msg)) ⦄
   ct_eq_16_spec : ∀ (a b : Array Std.U8 16#usize),
@@ -132,10 +133,10 @@ private def fromFlagBackend {T : Type _} (B : blincs_verify.blincs_verify_kernel
 /-- Constructive proof that `SignBackendSound` is consistent and inhabited on
     `blincs_verify_kernels.servil.Blake3ServilBackend` (strictly standard axioms). -/
 theorem sign_backend_sound_inhabited :
-    ∃ (S : blincs.blincs_verify_kernels.SignBackend blincs_verify_kernels.servil.Blake3ServilBackend),
+    ∃ (S : blincs.blincs_verify_kernels.SignBackend blincs.blincs_verify_kernels.servil.Blake3ServilBackend),
       SignBackendSound S := by
   rcases verify_backend_sound_inhabited with ⟨B, hB⟩
-  let S : blincs.blincs_verify_kernels.SignBackend blincs_verify_kernels.servil.Blake3ServilBackend := {
+  let S : blincs.blincs_verify_kernels.SignBackend blincs.blincs_verify_kernels.servil.Blake3ServilBackend := {
     VerifyBackendInst := fromFlagBackend B
     thash32_in4 := fun k inp ctr =>
       ok (listToByteArray 32#usize (thash32 (bytesToList k) (bytesToList inp) 4 (u64ToUInt64 ctr))
@@ -189,7 +190,7 @@ theorem sign_backend_sound_inhabited :
   · intro _ _ _; apply wp_ok; exact bytesToList_listToByteArray _ _ _
   · intro _ _ _; apply wp_ok; exact bytesToList_listToByteArray _ _ _
   · intro _ _ _; apply wp_ok; exact bytesToList_listToByteArray _ _ _
-  · intro _ _ _ _ _; apply wp_ok; exact bytesToList_listToByteArray _ _ _
+  · intro _ _ _ _ _ _; apply wp_ok; exact bytesToList_listToByteArray _ _ _
   · intro _ _; apply wp_ok; rfl
   · intro _ _ _; apply wp_ok; intro k hk
     rw [mkSpecArrayS_getElem]; split <;> exact bytesToList_listToByteArray _ _ _

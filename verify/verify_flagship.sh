@@ -1,19 +1,22 @@
 #!/usr/bin/env bash
-# Single-command end-to-end formal verification suite for flagship `blincs_verify` (verifier)
-# and `#![no_std]` `blincs::compact::CompactSigningKey` (signer), with zero `PureBackend`
-# fallback (default `#![no_std]` build delegating 100% of BLAKE3 primitives to upstream
-# Z3 + Lean-verified `blake3-servil-core`).
+# Single-command end-to-end formal verification suite for flagship `blincs_verify` (verifier),
+# `#![no_std]` `blincs::compact::CompactSigningKey` (signer), and live-extracted
+# `crates/blincs-verify-kernels/src/servil.rs` (zero `PureBackend` fallback — default `#![no_std]`
+# build delegating 100% of BLAKE3 primitives to pinned `blake3-servil-core 0.21.0` under the
+# `Blake3CoreVerifySound` / `Blake3CoreSignSound` contract; see `verify/README.md`).
 #
 #   [1/4] Live Charon + Aeneas extraction of BOTH `crates/blincs-verify` AND `blincs` signer
-#         on the default `#![no_std]` build (asserting 0 axioms, 0 `blake3_servil_core` refs,
-#         and byte-for-byte match vs committed Lean)
-#   [2/4] Lean 4.36.0 clean build of all 24 modules with `-DwarningAsError=true`
-#   [3/4] External `leanchecker` kernel verification on all 24 `.olean`s +
-#         `check_axioms.lean` strict standard-axiom audit (65/65 theorems, including
+#         (including live transparent extraction of `crates/blincs-verify-kernels/src/servil.rs`,
+#         asserting 0 axioms and byte-for-byte match vs committed Lean) + verbatim SHA-256 check
+#         of upstream `C2spBlake3.lean` (`c2sp/BLAKE3/Blake3.lean`)
+#   [2/4] Lean 4.36.0 clean build of all 28 modules with `-DwarningAsError=true`
+#   [3/4] External `leanchecker` kernel verification on all 28 `.olean`s +
+#         `check_axioms.lean` strict standard-axiom audit (76/76 theorems, including
 #         constructive non-vacuity witnesses for `VerifyBackendSound`, `StreamHasherSound`,
-#         `SignBackendSound`, and `SignerStreamHasherSound`)
-#   [4/4] 20/20 live planted Rust source fault controls (`run_flagship_controls.sh`:
-#         10 verifier + 10 signer/host)
+#         `SignBackendSound`, `SignerStreamHasherSound`, `Blake3CoreVerifySound`, and
+#         `Blake3CoreSignSound`, plus full C2SP `Blake3.lean` equivalence)
+#   [4/4] 30/30 live planted Rust source fault controls (`run_flagship_controls.sh`:
+#         10 verifier + 10 signer/host + 10 `servil.rs` adapter)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -54,16 +57,25 @@ for f in Types.lean Funs.lean; do
 done
 echo "PASS: Live Charon+Aeneas extraction matches committed BlincsSigner/{Types,Funs}.lean byte-for-byte!"
 
+C2SP_EXPECTED_SHA256="ef233d0586e1ba85ea3634be9fefb6721937504579ec50d73b47f300d092fd65"
+C2SP_ACTUAL_SHA256="$(python3 -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$LEAN_DIR/C2spBlake3.lean")"
+if [[ "$C2SP_ACTUAL_SHA256" != "$C2SP_EXPECTED_SHA256" ]]; then
+  echo "ERROR: C2spBlake3.lean SHA-256 mismatch! Expected $C2SP_EXPECTED_SHA256, got $C2SP_ACTUAL_SHA256" >&2
+  exit 1
+fi
+echo "PASS: C2spBlake3.lean matches verbatim upstream c2sp/BLAKE3/Blake3.lean (SHA-256 $C2SP_ACTUAL_SHA256)!"
+
 ALL_MODS=(
+  C2spBlake3
   BlincsVerify/TypesExternal BlincsVerify/Types BlincsVerify/FunsExternal BlincsVerify/Funs BlincsFlagshipVerify
-  BlincsSpec BackendContract ShapeAndTweaksProof CodingProof EndToEndFlagshipProof
+  BlincsSpec C2spBlake3Equiv BackendContract ServilVerifyProof ShapeAndTweaksProof CodingProof EndToEndFlagshipProof
   Base32Proof QuorumAndBatchProof StreamingVerifierProof
   BlincsSigner/TypesExternal BlincsSigner/Types BlincsSigner/FunsExternal BlincsSigner/Funs BlincsSignerVerify
-  SignerSpec SignerBridge SignerBackendProof SignerCoreProof SignerProof StreamingSignerProof
+  SignerSpec SignerBridge SignerBackendProof ServilSignerProof SignerCoreProof SignerProof StreamingSignerProof
 )
 
 echo "========================================================================="
-echo " [2/4] Lean 4.36.0 Clean Build (-DwarningAsError=true, 24/24 Modules)"
+echo " [2/4] Lean 4.36.0 Clean Build (-DwarningAsError=true, 28/28 Modules)"
 echo "========================================================================="
 (
   cd "$LEAN_DIR"
@@ -75,7 +87,7 @@ echo "========================================================================="
 )
 
 echo "========================================================================="
-echo " [3/4] External leanchecker (24/24) + Strict Standard-Axiom Audit (65/65)"
+echo " [3/4] External leanchecker (28/28) + Strict Standard-Axiom Audit (76/76)"
 echo "========================================================================="
 (
   cd "$LEAN_DIR"
@@ -96,8 +108,8 @@ if re.search(r"sorryAx|ofReduceBool|trustCompiler|nativeDecide", txt):
 allowed = {"propext", "Classical.choice", "Quot.sound"}
 entries = re.findall(r"'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]", txt, re.S)
 seen_names = [name for name, _ in entries]
-if len(expected) != 65 or len(set(expected)) != 65:
-    print(f"ERROR: Expected 65 unique #print axioms targets in check_axioms.lean, found {len(expected)}", file=sys.stderr)
+if len(expected) != 76 or len(set(expected)) != 76:
+    print(f"ERROR: Expected 76 unique #print axioms targets in check_axioms.lean, found {len(expected)}", file=sys.stderr)
     sys.exit(1)
 if len(seen_names) != len(set(seen_names)) or set(seen_names) != set(expected):
     missing = sorted(set(expected) - set(seen_names))
@@ -112,14 +124,14 @@ for name, ax_str in entries:
         sys.exit(1)
 PY
 )
-echo "PASS: All 65 flagship verifier + signer theorems depend ONLY on [propext, Classical.choice, Quot.sound]!"
+echo "PASS: All 76 flagship verifier + signer + servil.rs + C2SP equivalence theorems depend ONLY on [propext, Classical.choice, Quot.sound]!"
 
 echo "========================================================================="
-echo " [4/4] 20/20 Live Planted Rust Source Fault Controls (10 Verifier + 10 Signer/Host)"
+echo " [4/4] 30/30 Live Planted Rust Source Fault Controls (10 Verifier + 10 Signer/Host + 10 servil.rs)"
 echo "========================================================================="
 REPO_DIR="$REPO_DIR" AENEAS_ROOT="$AENEAS_ROOT" LEAN_BIN="$LEAN_BIN" \
   "$LEAN_DIR/run_flagship_controls.sh"
 
 echo "========================================================================="
-echo " ALL FLAGSHIP VERIFICATION GATES PASSED 100% (VERIFIER + SIGNER: CHARON/AENEAS + LEAN4 + LEANCHECKER + CONTROLS)!"
+echo " ALL FLAGSHIP VERIFICATION GATES PASSED 100% (VERIFIER + SIGNER + SERVIL.RS + C2SP: CHARON/AENEAS + LEAN4 + LEANCHECKER + 30/30 CONTROLS)!"
 echo "========================================================================="

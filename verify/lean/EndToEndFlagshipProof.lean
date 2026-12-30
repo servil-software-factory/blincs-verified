@@ -5,12 +5,14 @@
 
   Main theorems:
     1. `rust_verify_with_backend_iff_spec` — for ANY backend `B` satisfying `VerifyBackendSound B`
-       (including `Blake3ServilBackend` delegating to upstream Z3 + Lean-verified `blake3-servil-core`):
+       (including live-extracted `Blake3ServilBackend` under the 12-hook `blake3-servil-core 0.21.0`
+       functional contract `Blake3CoreVerifySound`, see `verify/README.md`):
          `verified_path.verify_with_backend B vk ctx msg sig`
          succeeds without panic/UB AND returns `Ok ()` **iff**
          `BlincsSpec.verifySpec (bytesToList vk) (sliceToList ctx) (sliceToList msg) (sliceToList sig) = true`!
     2. `rust_verifying_key_verify_iff_spec` — proves the flagship `VerifyingKey.verify`
-       entrypoint (directly wired to `Blake3ServilBackend`) for EVERY sound `ServilVerifyHost`.
+       entrypoint (directly wired to live-extracted `Blake3ServilBackend`) for EVERY
+       `Blake3CoreVerifyHost` satisfying `Blake3CoreVerifySound`.
 -/
 import Aeneas
 import BlincsFlagshipVerify
@@ -18,6 +20,7 @@ import BlincsSpec
 import BackendContract
 import ShapeAndTweaksProof
 import CodingProof
+import ServilVerifyProof
 
 open Aeneas Aeneas.Std Result
 open blincs_verify
@@ -3290,8 +3293,9 @@ theorem rust_verify_parsed_with_spec {T : Type _} (B : blincs_verify_kernels.Ver
   rfl
 
 /-- Main Parametric Flagship Theorem:
-    For ANY `VerifyBackend` `B` satisfying `VerifyBackendSound B` (including
-    `Blake3ServilBackend` backed by upstream Z3 + Lean-verified `blake3-servil-core`),
+    For ANY `VerifyBackend` `B` satisfying `VerifyBackendSound B` (including live-extracted
+    `Blake3ServilBackend` under the 12-hook `blake3-servil-core 0.21.0` functional contract
+    `Blake3CoreVerifySound`; see `verify/README.md`),
     flagship `verified_path.verify_with_backend B` never panics/UBs and returns `Ok ()`
     **if and only if** the independent mathematical specification `BlincsSpec.verifySpec`
     returns `true`! -/
@@ -3333,10 +3337,13 @@ theorem rust_verify_with_backend_iff_spec {T : Type _} (B : blincs_verify_kernel
 
 /-- Main Flagship Entrypoint Theorem:
     Directly on the extracted flagship entrypoint `blincs_verify::VerifyingKey::verify`
-    (wired to `Blake3ServilBackend`), for EVERY `ServilVerifyHost` satisfying
-    `VerifyBackendSound`, with ONLY `[propext, Classical.choice, Quot.sound]`! -/
-theorem rust_verifying_key_verify_iff_spec [host : ServilVerifyHost]
-    (hB : VerifyBackendSound blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend)
+    AND the live-extracted `crates/blincs-verify-kernels/src/servil.rs` adapter
+    (`Blake3ServilBackend`), for EVERY `Blake3CoreVerifyHost` satisfying
+    `Blake3CoreVerifySound` (the 12-hook functional contract for pinned
+    `blake3-servil-core 0.21.0`; see `verify/README.md`),
+    using strictly `[propext, Classical.choice, Quot.sound]`! -/
+theorem rust_verifying_key_verify_iff_spec [host : Blake3CoreVerifyHost]
+    (hCore : BlincsServilVerifyProof.Blake3CoreVerifySound)
     (self : VerifyingKey)
     (ctx message signature : Slice Std.U8)
     (htot : 2 + ctx.val.length + message.val.length ≤ Usize.max) :
@@ -3344,6 +3351,7 @@ theorem rust_verifying_key_verify_iff_spec [host : ServilVerifyHost]
       (res = core.result.Result.Ok ()) ↔
       BlincsSpec.verifySpec (bytesToList self) (sliceToList ctx) (sliceToList message) (sliceToList signature) = true ⦄ := by
   unfold VerifyingKey.verify
-  exact rust_verify_with_backend_iff_spec _ hB self ctx message signature htot
+  exact rust_verify_with_backend_iff_spec _
+    (BlincsServilVerifyProof.rust_servil_verify_backend_sound hCore) self ctx message signature htot
 
 end BlincsEndToEndProof

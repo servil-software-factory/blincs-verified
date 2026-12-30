@@ -19,6 +19,17 @@ set_option maxRecDepth 2048
 
 namespace blincs
 
+/-- [blake3_servil_core::Mode]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-servil-core-0.21.0+b3-bcd9g9mgqs46jd7a562vmtgwztdn6hf5tzf1qprmzmjv2bm2y6ph/src/lib.rs', lines 1448:0-1448:17
+    Name pattern: [blake3_servil_core::Mode]
+    Visibility: public -/
+@[rust_type "blake3_servil_core::Mode"]
+inductive blake3_servil_core.Mode where
+| Plain : blake3_servil_core.Mode
+| Keyed : Array Std.U8 32#usize → blake3_servil_core.Mode
+| DeriveKey : Str → blake3_servil_core.Mode
+| DeriveKeyWith : blake3_servil_core.ContextKey → blake3_servil_core.Mode
+
 /-- [blincs_verify::shape::Shape]
     Source: 'crates/blincs-verify/src/shape.rs', lines 161:0-161:16
     Name pattern: [blincs_verify::shape::Shape]
@@ -31,6 +42,16 @@ structure blincs_verify.shape.Shape where
   total_height : Std.U8
   has_e_hi : Bool
 
+/-- [blincs_verify::VerifyError]
+    Source: 'crates/blincs-verify/src/lib.rs', lines 63:0-63:20
+    Name pattern: [blincs_verify::VerifyError]
+    Visibility: public -/
+@[rust_type "blincs_verify::VerifyError"]
+inductive blincs_verify.VerifyError where
+| ContextTooLong : blincs_verify.VerifyError
+| InvalidHeader : blincs_verify.VerifyError
+| InvalidSignature : blincs_verify.VerifyError
+
 /-- [blincs_verify::VerifyingKey]
     Source: 'crates/blincs-verify/src/lib.rs', lines 86:0-86:23
     Name pattern: [blincs_verify::VerifyingKey]
@@ -38,19 +59,33 @@ structure blincs_verify.shape.Shape where
 @[reducible, rust_type "blincs_verify::VerifyingKey"]
 def blincs_verify.VerifyingKey := Array Std.U8 24#usize
 
-/-- [blincs_verify::verified_path::ParsedHeader]
-    Source: 'crates/blincs-verify/src/verified_path.rs', lines 21:0-21:23
-    Name pattern: [blincs_verify::verified_path::ParsedHeader]
+/-- [blincs_verify_kernels::servil::ServilStreamHasher]
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 180:0-180:29
+    Name pattern: [blincs_verify_kernels::servil::ServilStreamHasher]
     Visibility: public -/
-@[rust_type "blincs_verify::verified_path::ParsedHeader"]
-structure blincs_verify.verified_path.ParsedHeader where
-  shape : blincs_verify.shape.Shape
-  e_hi : Std.U32
-  p : Array Std.U8 32#usize
-  r : Array Std.U8 32#usize
+@[reducible, rust_type "blincs_verify_kernels::servil::ServilStreamHasher"]
+def blincs_verify_kernels.servil.ServilStreamHasher :=
+  blake3_servil_core.incremental.Hasher
+
+/-- Trait declaration: [blincs_verify_kernels::StreamHasher]
+    Source: 'crates/blincs-verify-kernels/src/lib.rs', lines 58:0-58:22
+    Name pattern: [blincs_verify_kernels::StreamHasher]
+    Visibility: public -/
+@[rust_trait "blincs_verify_kernels::StreamHasher"]
+structure blincs_verify_kernels.StreamHasher (Self : Type _) where
+  new_keyed : Array Std.U8 32#usize → Result Self
+  update : Self → Slice Std.U8 → Result Self
+  finalize : Self → Result (Array Std.U8 32#usize)
+
+/-- [blincs_verify_kernels::servil::Blake3ServilBackend]
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 17:0-17:30
+    Name pattern: [blincs_verify_kernels::servil::Blake3ServilBackend]
+    Visibility: public -/
+@[reducible, rust_type "blincs_verify_kernels::servil::Blake3ServilBackend"]
+def blincs_verify_kernels.servil.Blake3ServilBackend := Unit
 
 /-- Trait declaration: [blincs_verify_kernels::VerifyBackend]
-    Source: 'crates/blincs-verify-kernels/src/lib.rs', lines 36:0-36:23
+    Source: 'crates/blincs-verify-kernels/src/lib.rs', lines 37:0-37:23
     Name pattern: [blincs_verify_kernels::VerifyBackend]
     Visibility: public -/
 @[rust_trait "blincs_verify_kernels::VerifyBackend"]
@@ -91,18 +126,39 @@ structure blincs_verify_kernels.VerifyBackend (Self : Type _) where
   hash_d_msg_framed : Array Std.U8 32#usize → Slice Std.U8 → Slice Std.U8
     → Result (Array Std.U8 32#usize)
 
-/-- Trait declaration: [blincs_verify_kernels::StreamHasher]
-    Source: 'crates/blincs-verify-kernels/src/lib.rs', lines 57:0-57:22
-    Name pattern: [blincs_verify_kernels::StreamHasher]
+/-- [blincs_verify::verified_path::ParsedHeader]
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 21:0-21:23
+    Name pattern: [blincs_verify::verified_path::ParsedHeader]
     Visibility: public -/
-@[rust_trait "blincs_verify_kernels::StreamHasher"]
-structure blincs_verify_kernels.StreamHasher (Self : Type _) where
-  new_keyed : Array Std.U8 32#usize → Result Self
-  update : Self → Slice Std.U8 → Result Self
-  finalize : Self → Result (Array Std.U8 32#usize)
+@[rust_type "blincs_verify::verified_path::ParsedHeader"]
+structure blincs_verify.verified_path.ParsedHeader where
+  shape : blincs_verify.shape.Shape
+  e_hi : Std.U32
+  p : Array Std.U8 32#usize
+  r : Array Std.U8 32#usize
+
+/-- [blincs_verify::verified_path::VerifierState]
+    Source: 'crates/blincs-verify/src/verified_path.rs', lines 521:0-521:41
+    Name pattern: [blincs_verify::verified_path::VerifierState]
+    Visibility: public -/
+@[rust_type "blincs_verify::verified_path::VerifierState"]
+structure blincs_verify.verified_path.VerifierState (H : Type _) where
+  vk : Array Std.U8 24#usize
+  hdr : blincs_verify.verified_path.ParsedHeader
+  hasher : H
+
+/-- [blincs_verify::Verifier]
+    Source: 'crates/blincs-verify/src/lib.rs', lines 164:0-164:23
+    Name pattern: [blincs_verify::Verifier]
+    Visibility: public -/
+@[rust_type "blincs_verify::Verifier"]
+structure blincs_verify.Verifier where
+  state : blincs_verify.verified_path.VerifierState
+    blincs_verify_kernels.servil.ServilStreamHasher
+  signature : Slice Std.U8
 
 /-- Trait declaration: [blincs_verify_kernels::SignBackend]
-    Source: 'crates/blincs-verify-kernels/src/lib.rs', lines 66:0-66:36
+    Source: 'crates/blincs-verify-kernels/src/lib.rs', lines 67:0-67:36
     Name pattern: [blincs_verify_kernels::SignBackend]
     Visibility: public -/
 @[rust_trait "blincs_verify_kernels::SignBackend"

@@ -15,6 +15,7 @@ import BlincsSpec
 import BackendContract
 import ShapeAndTweaksProof
 import EndToEndFlagshipProof
+import ServilVerifyProof
 
 open Aeneas Aeneas.Std Result
 open blincs_verify
@@ -357,8 +358,8 @@ theorem rust_verify_batch_flat_with_iff_spec {T : Type _} (B : blincs_verify_ker
           · intro _ k hk; exact absurd hk (Nat.not_lt_zero k)
           · intro h; cases h
 
-theorem rust_verify_batch_flat_iff_spec [host : ServilVerifyHost]
-    (hB : VerifyBackendSound blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend)
+theorem rust_verify_batch_flat_iff_spec [host : Blake3CoreVerifyHost]
+    (hCore : BlincsServilVerifyProof.Blake3CoreVerifySound)
     (keys : Slice VerifyingKey)
     (offs lens : Slice Std.Usize) (blob ctx msg : Slice Std.U8)
     (htot : ctx.val.length ≤ 255 → 2 + ctx.val.length + msg.val.length ≤ Usize.max) :
@@ -371,7 +372,8 @@ theorem rust_verify_batch_flat_iff_spec [host : ServilVerifyHost]
             (lens.val[i]'(by omega)).val ≤ blob.val.length - (offs.val[i]'(by omega)).val ∧
             BlincsSpec.verifySpec (bytesToList (keys.val[i]'hi)) (sliceToList ctx) (sliceToList msg)
               (flatSigBytes (sliceToList blob) (offs.val[i]'(by omega)).val (lens.val[i]'(by omega)).val) = true ⦄ :=
-  rust_verify_batch_flat_with_iff_spec _ hB keys offs lens blob ctx msg htot
+  rust_verify_batch_flat_with_iff_spec _
+    (BlincsServilVerifyProof.rust_servil_verify_backend_sound hCore) keys offs lens blob ctx msg htot
 
 -- ========================================================================== --
 -- 4. Weighted-Threshold Quorum Specification & Helpers                       --
@@ -1385,9 +1387,10 @@ theorem rust_verify_quorum_flat_with_iff_spec {T : Type _} (B : blincs_verify_ke
         exact hb_cr.mpr hm2
 
 /-- End-to-end weighted-threshold quorum verification theorem for `quorum::verify_quorum_flat`
-    (`Blake3ServilBackend`), for EVERY sound `ServilVerifyHost`, with zero unproven axioms. -/
-theorem rust_verify_quorum_flat_iff_spec [host : ServilVerifyHost]
-    (hB : VerifyBackendSound blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend)
+    AND live-extracted `crates/blincs-verify-kernels/src/servil.rs` (`Blake3ServilBackend`),
+    for EVERY sound `Blake3CoreVerifyHost`, with zero unproven axioms. -/
+theorem rust_verify_quorum_flat_iff_spec [host : Blake3CoreVerifyHost]
+    (hCore : BlincsServilVerifyProof.Blake3CoreVerifySound)
     (keys : Slice quorum.WeightedKey)
     (refs : Slice quorum.FlatSignatureRef) (blob ctx msg : Slice Std.U8)
     (threshold : quorum.Threshold) (seen : Slice Bool)
@@ -1397,6 +1400,7 @@ theorem rust_verify_quorum_flat_iff_spec [host : ServilVerifyHost]
       res.1.total_weight.val = quorumTotalWeight keys.val ∧
       (res.1.accepted = true ↔
         quorumSpec keys.val refs.val (sliceToList blob) (sliceToList ctx) (sliceToList msg) threshold) ⦄ :=
-  rust_verify_quorum_flat_with_iff_spec _ hB keys refs blob ctx msg threshold seen hseen_len htot
+  rust_verify_quorum_flat_with_iff_spec _
+    (BlincsServilVerifyProof.rust_servil_verify_backend_sound hCore) keys refs blob ctx msg threshold seen hseen_len htot
 
 end BlincsQuorumProof

@@ -1,13 +1,13 @@
 /-
-  SignerBridge.lean — Zero-axiom structural equality bridge between the
-  `blincs_verify` / `blincs_verify_kernels` definitions extracted inside
-  `BlincsSignerVerify.lean` (`namespace blincs`) and their identical
-  counterparts in `BlincsFlagshipVerify.lean` (`namespace blincs_verify`).
+  SignerBridge.lean — Standard-axiom (`[propext, Classical.choice, Quot.sound]`) structural
+  equality bridge between the `blincs_verify` / `blincs_verify_kernels` definitions extracted
+  inside `BlincsSignerVerify.lean` (`namespace blincs`) and their identical counterparts in
+  `BlincsFlagshipVerify.lean` (`namespace blincs_verify`).
 
   By proving 1-line `funext` / `loop_eq` equalities on shared defs and
   namespace-transporting the 4 shared record types (`Shape`, `ParsedHeader`,
   `VerifyBackend`, `VerifyError`), the signer proofs inherit 100% of
-  `ShapeAndTweaksProof`, `CodingProof`, and `EndToEndFlagshipProof` with zero duplicated proof code and zero axioms.
+  `ShapeAndTweaksProof`, `CodingProof`, and `EndToEndFlagshipProof` with zero duplicated proof code and zero custom axioms.
 -/
 import Aeneas
 import BlincsFlagshipVerify

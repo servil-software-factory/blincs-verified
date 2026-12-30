@@ -4,8 +4,8 @@ import StreamingVerifierProof
 /-!
 # Streaming Two-Pass Signer Proof (`StreamSignPass1`, `StreamSignPass2`, `CompactSigningKey` Streaming Sign)
 
-Formally proves from the live Charon + Aeneas extraction (`BlincsSignerVerify.lean`) with
-ZERO axioms:
+Formally proves from the live Charon + Aeneas extraction (`BlincsSignerVerify.lean`) using
+strictly Lean's three standard axioms (`[propext, Classical.choice, Quot.sound]`):
 1. Pass-1 arbitrary-chunking invariance (`StreamSignPass1::{new_with, update*}`):
    absorbs `saltFrame ctx (concat chunks1)` and tracks exact `len1 = (concat chunks1).length`.
 2. Pass-1 -> Pass-2 transition (`StreamSignPass1::into_pass2`): derives `(R, K_msg)` and initializes
@@ -496,7 +496,7 @@ private theorem listN_eq_of_toList_eq {α : Type _} : ∀ {n : Nat} {a b : Aenea
     simp only [Aeneas.Data.ListN.ListN.toList, List.cons.injEq] at h
     rw [h.1, listN_eq_of_toList_eq h.2]
 
-def runStreamVerify [hv : ServilVerifyHost] (vk : blincs_verify.VerifyingKey) (ctx sig : Slice Std.U8)
+def runStreamVerify [hv : Blake3CoreVerifyHost] (vk : blincs_verify.VerifyingKey) (ctx sig : Slice Std.U8)
     (chunks : List (Slice Std.U8)) : Result (core.result.Result Unit blincs_verify.VerifyError) := do
   let init ← blincs_verify.VerifyingKey.verifier vk ctx sig
   match init with
@@ -506,30 +506,29 @@ def runStreamVerify [hv : ServilVerifyHost] (vk : blincs_verify.VerifyingKey) (c
     blincs_verify.Verifier.verify st1
 
 /-- **CROWN JEWEL #3 — Two-Pass Streaming Rust Signer -> Bit-for-Bit Slice Parity
-    & 3-Way Arbitrary-Chunk Verifier Round-Trip:**
-    For ANY sound `ServilSignHost`, ANY sound signer `StreamHasher` `SH`, ANY sound `ServilVerifyHost`,
-    ANY `seed`, `opt_rand`, `ctx` (`≤ 255 B`), message `msg`, and THREE COMPLETELY INDEPENDENT
-    arbitrary chunk splittings `chunks1`, `chunks2`, `chunks3` all concatenating to `msg`:
-    1. Live two-pass streaming Rust `CompactSigningKey` signing (`chunks1` on pass 1, `chunks2` on
-       pass 2) succeeds with `(true, sig)` — NEVER panics and NEVER falsely triggers `StreamChanged`.
+    & 3-Way Arbitrary-Chunk Verifier Round-Trip (INCLUDING live-extracted `servil.rs`
+    `Blake3ServilBackend` AND `ServilStreamHasher` on BOTH signer and verifier sides!):**
+    For EVERY single `Blake3CoreSignHost` satisfying `Blake3CoreSignSound` (the 14-hook
+    functional contract for `blake3-servil-core 0.21.0`), ANY `seed`, `opt_rand`, `ctx`
+    (`≤ 255 B`), message `msg`, and THREE COMPLETELY INDEPENDENT arbitrary chunk splittings
+    `chunks1`, `chunks2`, `chunks3` all concatenating to `msg`:
+    1. Live two-pass streaming Rust `CompactSigningKey` signing over live-extracted
+       `ServilStreamHasher` (`chunks1` on pass 1, `chunks2` on pass 2) succeeds with
+       `(true, sig)` — NEVER panics and NEVER falsely triggers `StreamChanged`.
     2. `sig` is **BIT-FOR-BIT IDENTICAL** to one-pass `CompactSigningKey::sign_into`.
     3. Feeding `(vk, sig)` into live one-shot `blincs_verify::VerifyingKey::verify` returns `Ok (Ok ())`.
     4. Feeding `(vk, sig)` into live streaming `blincs_verify::VerifyingKey::verifier` over `chunks3`
-       and calling `Verifier::verify` returns `Ok (Ok ())` under `hS`, `hSH`, `hHV`, and `hB`! -/
+       and calling `Verifier::verify` returns `Ok (Ok ())`! -/
 theorem rust_compact_stream_sign_then_verify_and_stream_verify_roundtrip
-    [hs : ServilSignHost] [hv : ServilVerifyHost]
-    {H : Type _} (SH : blincs.blincs_verify_kernels.StreamHasher H)
-    (hSH : SignerStreamHasherSound SH)
-    (hS : SignBackendSound blincs.blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsSignBackend)
-    (hHV : BlincsStreamingProof.StreamHasherSound blincs_verify.blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher)
-    (hB : VerifyBackendSound blincs_verify.blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend)
+    [hs : Blake3CoreSignHost]
+    (hCore : BlincsServilSignerProof.Blake3CoreSignSound)
     (seed opt_rand : Array Std.U8 32#usize) (ctx msg : Slice Std.U8)
     (chunks1 chunks2 : List (Slice Std.U8))
     (chunks3 : List (Slice Std.U8))
     (out1 out2 : Array Std.U8 5972#usize)
     (hctx : ctx.val.length ≤ 255)
     (hmsg : 10 + ctx.val.length + msg.val.length ≤ 1024 * (2 ^ 54 - 1))
-    (hmsg_u : 2 + ctx.val.length + msg.val.length ≤ Usize.max)
+    (hmsg_u : 10 + ctx.val.length + msg.val.length ≤ Usize.max)
     (h1 : concatSlices chunks1 = sliceToList msg)
     (h2 : concatSlices chunks2 = sliceToList msg)
     (h3 : concatSlices chunks3 = sliceToList msg) :
@@ -537,15 +536,22 @@ theorem rust_compact_stream_sign_then_verify_and_stream_verify_roundtrip
       let csk ← blincs.compact.CompactSigningKey.from_seed seed
       let p1 ← blincs.compact.CompactSigningKey.start_stream_sign_with
         blincs.blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsSignBackend
-        SH csk opt_rand ctx
-      let p1' ← streamSignPass1Updates SH p1 chunks1
+        blincs.blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher
+        csk opt_rand ctx
+      let p1' ← streamSignPass1Updates
+        blincs.blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher
+        p1 chunks1
       let p2 ← blincs.compact.CompactSigningKey.stream_sign_pass2_with
         blincs.blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsSignBackend
-        SH csk p1' opt_rand ctx
-      let p2' ← streamSignPass2Updates SH p2 chunks2
+        blincs.blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher
+        csk p1' opt_rand ctx
+      let p2' ← streamSignPass2Updates
+        blincs.blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher
+        p2 chunks2
       let (okFlag, sigStream) ← blincs.compact.CompactSigningKey.finish_stream_sign_into_with
         blincs.blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsSignBackend
-        SH csk p2' out1
+        blincs.blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher
+        csk p2' out1
       let sigSlice ← blincs.compact.CompactSigningKey.sign_into csk opt_rand ctx msg out2
       let v1 ← blincs_verify.VerifyingKey.verify csk.vk ctx msg (Array.to_slice sigStream)
       let v2 ← runStreamVerify csk.vk ctx (Array.to_slice sigStream) chunks3
@@ -554,7 +560,10 @@ theorem rust_compact_stream_sign_then_verify_and_stream_verify_roundtrip
         res.2.1 = res.2.2.1 ∧
         res.2.2.2.1 = core.result.Result.Ok () ∧
         res.2.2.2.2 = core.result.Result.Ok () ⦄ := by
-  step with rust_compact_from_seed_spec hS seed as ⟨csk, hcsk⟩
+  have hS := BlincsServilSignerProof.rust_servil_sign_backend_sound hCore
+  let SH := blincs.blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher
+  let hSH := BlincsServilSignerProof.rust_servil_signer_stream_hasher_sound hCore
+  step with rust_compact_from_seed_spec hCore seed as ⟨csk, hcsk⟩
   unfold blincs.compact.CompactSigningKey.start_stream_sign_with
   step with rust_stream_sign_pass1_new_with_spec SH hSH
     _ hS csk.sk opt_rand ctx hctx as ⟨p1, hp1⟩
@@ -575,7 +584,7 @@ theorem rust_compact_stream_sign_then_verify_and_stream_verify_roundtrip
     SH hSH seed csk hcsk opt_rand
     (sliceToList ctx) (sliceToList msg) (sliceToList msg) p2' out1
     (by simp [sliceToList, hctx]) hp2').2 rfl as ⟨okFlag, sigStream, hokFlag, hcanon1, hvs1⟩
-  step with rust_compact_sign_into_spec hS seed csk hcsk opt_rand ctx msg out2 hctx hmsg hmsg_u
+  step with rust_compact_sign_into_spec hCore seed csk hcsk opt_rand ctx msg out2 hctx hmsg hmsg_u
     as ⟨sigSlice, hcanon2, _⟩
   have hbytes_eq : bytesToList sigStream = bytesToList sigSlice :=
     isCanonicalCompactSig_unique _ _ _ _ _ _ hcanon1 hcanon2
@@ -597,7 +606,7 @@ theorem rust_compact_stream_sign_then_verify_and_stream_verify_roundtrip
   have hvs_sl : verifySpec (bytesToList csk.vk) (sliceToList ctx) (sliceToList msg)
       (sliceToList (Array.to_slice sigStream)) = true := by
     simpa [sliceToList, bytesToList] using hvs1
-  step with BlincsEndToEndProof.rust_verifying_key_verify_iff_spec hB csk.vk ctx msg (Array.to_slice sigStream) hmsg_u
+  step with BlincsEndToEndProof.rust_verifying_key_verify_iff_spec hCore.verify csk.vk ctx msg (Array.to_slice sigStream) (by omega)
     as ⟨v1, hv1_iff⟩
   have hlen3 : 2 + ctx.val.length + (chunks3.flatMap sliceToList).length ≤ 1024 * (2 ^ 54 - 1) := by
     change 2 + ctx.val.length + (concatSlices chunks3).length ≤ _
@@ -607,7 +616,7 @@ theorem rust_compact_stream_sign_then_verify_and_stream_verify_roundtrip
         verifySpec (bytesToList csk.vk) (sliceToList ctx) (chunks3.flatMap sliceToList)
           (sliceToList (Array.to_slice sigStream)) = true ⦄ := by
     unfold runStreamVerify
-    exact BlincsStreamingProof.rust_verifying_key_streaming_verifier_iff_spec hHV hB
+    exact BlincsStreamingProof.rust_verifying_key_streaming_verifier_iff_spec hCore.verify
       csk.vk ctx (Array.to_slice sigStream) chunks3 hlen3
   step with hv2_spec as ⟨v2, hv2_iff⟩
   have hvs_stream : verifySpec (bytesToList csk.vk) (sliceToList ctx)

@@ -1,6 +1,6 @@
 /-
-  SignerCoreProof.lean — Zero-axiom Lean 4.36.0 proofs of all core `#![no_std]`
-  BLINCS signer building blocks (parameterized over any `SignBackendSound B`):
+  SignerCoreProof.lean — Standard-axiom (`[propext, Classical.choice, Quot.sound]`) Lean 4.36.0
+  proofs of all core `#![no_std]` BLINCS signer building blocks (parameterized over any `SignBackendSound B`):
     - Buffer & byte helpers (`write_node16`, `pack_pair16`, `ct_eq_bytes`)
     - Pure binary Merkle stack arithmetic (`merkle_stack_carry`, `merkle_visited_bound`)
     - Key derivation (`SecretKey::derive_with`), `HPRF` (`derive_salt_slice_with`),
@@ -188,8 +188,8 @@ theorem rust_ct_eq_bytes_spec (a b : Slice Std.U8) :
             exact UScalar.eq_of_val_eq (congrArg UInt8.toNat h1)
       · exact ⟨by scalar_tac, ⟨fun _ _ hk => by scalar_tac, fun _ => rfl⟩⟩
     step with hloop as ⟨diff, hdiff⟩
-    have hbb : core.hint.black_box diff ⦃ d => d = diff ⦄ := by
-      unfold core.hint.black_box; apply wp_ok; rfl
+    have hbb : blincs.core.hint.black_box diff ⦃ d => d = diff ⦄ := by
+      unfold blincs.core.hint.black_box; apply wp_ok; rfl
     step with hbb as ⟨diff1, hdiff1⟩
     subst hdiff1
     by_cases heq : sliceToList a = sliceToList b
@@ -622,7 +622,8 @@ theorem rust_derive_salt_slice_with_spec {T : Type _}
     (S : blincs.blincs_verify_kernels.SignBackend T) (hS : SignBackendSound S)
     (sk : blincs.params.SecretKey) (opt_rand : Array Std.U8 32#usize)
     (ctx msg : Slice Std.U8) (hctx : ctx.val.length ≤ 255)
-    (hmsg : 10 + ctx.val.length + msg.val.length ≤ 1024 * (2 ^ 54 - 1)) :
+    (hmsg : 10 + ctx.val.length + msg.val.length ≤ 1024 * (2 ^ 54 - 1))
+    (hmsg_u : 10 + ctx.val.length + msg.val.length ≤ Usize.max) :
     blincs.params.SecretKey.derive_salt_slice_with S sk opt_rand ctx msg ⦃ r =>
       bytesToList r = hprfSpec (bytesToList sk.sk_prf) (bytesToList opt_rand) (sliceToList ctx) (sliceToList msg) ⦄ := by
   unfold blincs.params.SecretKey.derive_salt_slice_with blincs.blincs_verify.shape.MAX_CTX_LEN
@@ -630,7 +631,7 @@ theorem rust_derive_salt_slice_with_spec {T : Type _}
     have : (Slice.len ctx).val = ctx.val.length := rfl; scalar_tac
   simp only [hle, massert, ↓reduceIte]
   step with rust_derive_k_in_with_spec S hS sk opt_rand as ⟨k_in, hk_in⟩
-  step with hS.hash_d_salt_framed_spec k_in ctx msg hctx hmsg as ⟨d_salt, hd_salt⟩
+  step with hS.hash_d_salt_framed_spec k_in ctx msg hctx hmsg hmsg_u as ⟨d_salt, hd_salt⟩
   step with rust_finalize_salt_with_spec S hS sk d_salt opt_rand as ⟨r, hr⟩
   rw [hr, hd_salt, hk_in]; rfl
 
@@ -640,7 +641,7 @@ theorem rust_prepare_sign_slice_with_spec {T : Type _}
     (opt_rand : Array Std.U8 32#usize) (ctx msg : Slice Std.U8)
     (hctx : ctx.val.length ≤ 255)
     (hmsg : 10 + ctx.val.length + msg.val.length ≤ 1024 * (2 ^ 54 - 1))
-    (hmsg_u : 2 + ctx.val.length + msg.val.length ≤ Usize.max) :
+    (hmsg_u : 10 + ctx.val.length + msg.val.length ≤ Usize.max) :
     blincs.content.prepare_sign_slice_with S sk vk opt_rand ctx msg ⦃ res =>
       let rSpec := hprfSpec (bytesToList sk.sk_prf) (bytesToList opt_rand) (sliceToList ctx) (sliceToList msg)
       let kMsg := deriveKMsgSpec (bytesToList sk.p) (bytesToList vk) rSpec (bytesToList sk.shape.raw) 0
@@ -654,14 +655,14 @@ theorem rust_prepare_sign_slice_with_spec {T : Type _}
   have hle : Slice.len ctx <= 255#usize := by
     have : (Slice.len ctx).val = ctx.val.length := rfl; scalar_tac
   simp only [hle, massert, ↓reduceIte]
-  step with rust_derive_salt_slice_with_spec S hS sk opt_rand ctx msg hctx hmsg as ⟨r, hr⟩
+  step with rust_derive_salt_slice_with_spec S hS sk opt_rand ctx msg hctx hmsg hmsg_u as ⟨r, hr⟩
   rw [derive_k_msg_with_bridge, hash_d_msg_framed_with_bridge, derive_x_with_bridge]
   step with BlincsEndToEndProof.rust_derive_k_msg_with_spec (toFlagBackend S.VerifyBackendInst) hS.verify_sound
     sk.p vk r (toFlagShape sk.shape) 0#u32 as ⟨k_msg, hk_msg⟩
   have hd_spec : blincs_verify.verified_path.hash_d_msg_framed_with (toFlagBackend S.VerifyBackendInst) k_msg ctx msg ⦃ dm =>
       bytesToList dm = blake3Keyed (bytesToList k_msg) (ctxFrame (sliceToList ctx) (sliceToList msg)) ⦄ := by
     unfold blincs_verify.verified_path.hash_d_msg_framed_with
-    exact hS.verify_sound.hash_d_msg_framed_spec k_msg ctx msg hctx hmsg_u
+    exact hS.verify_sound.hash_d_msg_framed_spec k_msg ctx msg hctx (by omega)
   step with hd_spec as ⟨d_msg, hd_msg⟩
   step with BlincsEndToEndProof.rust_derive_x_with_spec (toFlagBackend S.VerifyBackendInst) hS.verify_sound
     sk.p d_msg r as ⟨x, hx⟩

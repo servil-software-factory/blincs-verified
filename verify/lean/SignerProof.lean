@@ -5,6 +5,7 @@ import BlincsSignerVerify
 import SignerSpec
 import SignerBridge
 import SignerBackendProof
+import ServilSignerProof
 import SignerCoreProof
 import EndToEndFlagshipProof
 import StreamingVerifierProof
@@ -28,6 +29,7 @@ open Aeneas.Std
 open Aeneas.Std.WP
 open Result (ok fail)
 open BlincsSpec
+open BlincsServilSignerProof
 open BlincsSignerSpec
 open BlincsFlagshipProof
 open BlincsSignerBridge
@@ -658,12 +660,12 @@ theorem rust_compact_from_seed_with_spec {T : Type _}
   · intro h u hh1 hh2 hu
     rw [hcache1 h u hh1 hh2 hu, hsk_p, hsk_tree]
 
-theorem rust_compact_from_seed_spec [hs : ServilSignHost]
-    (hS : SignBackendSound blincs.blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsSignBackend)
+theorem rust_compact_from_seed_spec [hs : Blake3CoreSignHost]
+    (hCore : Blake3CoreSignSound)
     (seed : Array Std.U8 32#usize) :
     blincs.compact.CompactSigningKey.from_seed seed ⦃ csk => CompactKeyValid seed csk ⦄ := by
   unfold blincs.compact.CompactSigningKey.from_seed
-  exact rust_compact_from_seed_with_spec _ hS seed
+  exact rust_compact_from_seed_with_spec _ (rust_servil_sign_backend_sound hCore) seed
 
 /-! ### 3. `verifying_key`, `cache_bytes`, and C1 Cache Load Gate `from_seed_and_cache_with` -/
 
@@ -1086,8 +1088,8 @@ theorem rust_compact_from_seed_and_cache_with_spec {T : Type _}
       simp only [hb0, Bool.false_eq_true, ↓reduceIte]; apply wp_ok
       intro ⟨_, hvk⟩; rw [← hdvk_eq] at hvk; exact heq hvk
 
-theorem rust_compact_from_seed_and_cache_spec [hs : ServilSignHost]
-    (hS : SignBackendSound blincs.blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsSignBackend)
+theorem rust_compact_from_seed_and_cache_spec [hs : Blake3CoreSignHost]
+    (hCore : Blake3CoreSignSound)
     (seed : Array Std.U8 32#usize)
     (vk : blincs.blincs_verify.VerifyingKey) (cache_bytes : Array Std.U8 4096#usize) :
     blincs.compact.CompactSigningKey.from_seed_and_cache seed vk cache_bytes ⦃ res =>
@@ -1097,7 +1099,7 @@ theorem rust_compact_from_seed_and_cache_spec [hs : ServilSignHost]
       | .Ok csk => CompactCacheWellFormed P (bytesToList cache_bytes) ∧ expectedVk = bytesToList vk ∧ bytesToList csk.vk = bytesToList vk
       | .Err () => ¬ (CompactCacheWellFormed P (bytesToList cache_bytes) ∧ expectedVk = bytesToList vk) ⦄ := by
   unfold blincs.compact.CompactSigningKey.from_seed_and_cache
-  exact WP.spec_mono (rust_compact_from_seed_and_cache_with_spec _ hS seed vk cache_bytes)
+  exact WP.spec_mono (rust_compact_from_seed_and_cache_with_spec _ (rust_servil_sign_backend_sound hCore) seed vk cache_bytes)
     (fun res hres => by cases res with | Ok csk => exact ⟨hres.1, hres.2.1, hres.2.2.2.2.2.2.2.1⟩ | Err u => cases u; exact hres)
 
 /-- Exact round-trip: `from_seed_with` -> `verifying_key` + `cache_bytes` -> `from_seed_and_cache_with`
@@ -2541,7 +2543,7 @@ theorem rust_compact_sign_into_with_spec {T : Type _}
     (out : Array Std.U8 5972#usize)
     (hctx : ctx.val.length ≤ 255)
     (hmsg : 10 + ctx.val.length + msg.val.length ≤ 1024 * (2 ^ 54 - 1))
-    (hmsg_u : 2 + ctx.val.length + msg.val.length ≤ Usize.max) :
+    (hmsg_u : 10 + ctx.val.length + msg.val.length ≤ Usize.max) :
     blincs.compact.CompactSigningKey.sign_into_with S csk opt_rand ctx msg out ⦃ sig =>
       IsCanonicalCompactSig (bytesToList seed) (bytesToList opt_rand)
         (sliceToList ctx) (sliceToList msg) (bytesToList sig) ∧
@@ -2568,62 +2570,60 @@ theorem rust_compact_sign_into_with_spec {T : Type _}
   exact rust_compact_assemble_and_verify_with_spec S hS seed csk hcsk opt_rand
     (sliceToList ctx) (sliceToList msg) r x out (by simp [sliceToList, hctx]) hr_spec hx_spec
 
-theorem rust_compact_sign_into_spec [hs : ServilSignHost]
-    (hS : SignBackendSound blincs.blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsSignBackend)
+theorem rust_compact_sign_into_spec [hs : Blake3CoreSignHost]
+    (hCore : Blake3CoreSignSound)
     (seed : Array Std.U8 32#usize)
     (csk : blincs.compact.CompactSigningKey) (hcsk : CompactKeyValid seed csk)
     (opt_rand : Array Std.U8 32#usize) (ctx msg : Slice Std.U8)
     (out : Array Std.U8 5972#usize)
     (hctx : ctx.val.length ≤ 255)
     (hmsg : 10 + ctx.val.length + msg.val.length ≤ 1024 * (2 ^ 54 - 1))
-    (hmsg_u : 2 + ctx.val.length + msg.val.length ≤ Usize.max) :
+    (hmsg_u : 10 + ctx.val.length + msg.val.length ≤ Usize.max) :
     blincs.compact.CompactSigningKey.sign_into csk opt_rand ctx msg out ⦃ sig =>
       IsCanonicalCompactSig (bytesToList seed) (bytesToList opt_rand)
         (sliceToList ctx) (sliceToList msg) (bytesToList sig) ∧
       verifySpec (bytesToList csk.vk) (sliceToList ctx) (sliceToList msg) (bytesToList sig) = true ⦄ := by
   unfold blincs.compact.CompactSigningKey.sign_into
-  exact rust_compact_sign_into_with_spec _ hS seed csk hcsk opt_rand ctx msg out hctx hmsg hmsg_u
+  exact rust_compact_sign_into_with_spec _ (rust_servil_sign_backend_sound hCore) seed csk hcsk opt_rand ctx msg out hctx hmsg hmsg_u
 
-/-- **CROWN JEWEL #1 — End-to-End Rust Signer -> One-Shot Rust Verifier Round-Trip:**
-    For ANY sound `ServilSignHost` + `ServilVerifyHost`, ANY `seed`, `opt_rand`, `ctx` (`≤ 255 B`),
-    `msg` (within BLAKE3 & `Usize` limits), and initial buffer `out`, running the live extracted
-    `#![no_std]` Rust signer (`CompactSigningKey::from_seed` -> `CompactSigningKey::sign_into`)
-    and feeding its `(vk, sig)` into the live extracted Rust verifier (`blincs_verify::VerifyingKey::verify`)
-    succeeds with `Ok (Ok ())` under the backend soundness hypotheses `hS` and `hB`, with ZERO unproven axioms! -/
-theorem rust_compact_sign_then_verify_roundtrip [hs : ServilSignHost] [hv : ServilVerifyHost]
-    (hS : SignBackendSound blincs.blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsSignBackend)
-    (hB : VerifyBackendSound blincs_verify.blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend)
+/-- **CROWN JEWEL #1 — End-to-End Rust Signer -> One-Shot Rust Verifier Round-Trip
+    (INCLUDING live-extracted `crates/blincs-verify-kernels/src/servil.rs`!):**
+    For EVERY single `Blake3CoreSignHost` satisfying `Blake3CoreSignSound` (the 14-hook
+    functional contract for `blake3-servil-core 0.21.0`), ANY `seed`, `opt_rand`, `ctx`
+    (`≤ 255 B`), `msg`, and initial buffer `out`, running
+    `CompactSigningKey::from_seed` -> `CompactSigningKey::sign_into` -> `VerifyingKey::verify`
+    succeeds with `Ok (Ok ())` (strictly standard Lean axioms)! -/
+theorem rust_compact_sign_then_verify_roundtrip [hs : Blake3CoreSignHost]
+    (hCore : Blake3CoreSignSound)
     (seed opt_rand : Array Std.U8 32#usize) (ctx msg : Slice Std.U8)
     (out : Array Std.U8 5972#usize)
     (hctx : ctx.val.length ≤ 255)
     (hmsg : 10 + ctx.val.length + msg.val.length ≤ 1024 * (2 ^ 54 - 1))
-    (hmsg_u : 2 + ctx.val.length + msg.val.length ≤ Usize.max) :
+    (hmsg_u : 10 + ctx.val.length + msg.val.length ≤ Usize.max) :
     (do
       let csk ← blincs.compact.CompactSigningKey.from_seed seed
       let sig ← blincs.compact.CompactSigningKey.sign_into csk opt_rand ctx msg out
       blincs_verify.VerifyingKey.verify csk.vk ctx msg (Array.to_slice sig)) ⦃ res =>
       res = core.result.Result.Ok () ⦄ := by
-  step with rust_compact_from_seed_spec hS seed as ⟨csk, hcsk⟩
-  step with rust_compact_sign_into_spec hS seed csk hcsk opt_rand ctx msg out hctx hmsg hmsg_u as ⟨sig, _, hspec⟩
-  exact WP.spec_mono (BlincsEndToEndProof.rust_verifying_key_verify_iff_spec hB csk.vk ctx msg (Array.to_slice sig) hmsg_u)
+  step with rust_compact_from_seed_spec hCore seed as ⟨csk, hcsk⟩
+  step with rust_compact_sign_into_spec hCore seed csk hcsk opt_rand ctx msg out hctx hmsg hmsg_u as ⟨sig, _, hspec⟩
+  exact WP.spec_mono (BlincsEndToEndProof.rust_verifying_key_verify_iff_spec hCore.verify csk.vk ctx msg (Array.to_slice sig) (by omega))
     (fun res hiff => hiff.mpr (by simpa [sliceToList, bytesToList] using hspec))
 
-/-- **CROWN JEWEL #2 — End-to-End Rust Signer -> Streaming Rust Verifier Round-Trip:**
-    For ANY sound `ServilSignHost` + `ServilVerifyHost`, ANY `seed`, `opt_rand`, `ctx` (`≤ 255 B`),
+/-- **CROWN JEWEL #2 — End-to-End Rust Signer -> Streaming Rust Verifier Round-Trip
+    (INCLUDING live-extracted `crates/blincs-verify-kernels/src/servil.rs`!):**
+    For EVERY single sound `Blake3CoreSignHost`, ANY `seed`, `opt_rand`, `ctx` (`≤ 255 B`),
     `msg`, and ANY arbitrary chunk split `chunks` whose concatenation equals `sliceToList msg`,
-    running `CompactSigningKey::from_seed` -> `CompactSigningKey::sign_into` and feeding `(vk, sig)`
-    into the live extracted streaming `blincs_verify::VerifyingKey::verifier` -> `Verifier::update`
-    (over `chunks`) -> `Verifier::verify` succeeds with `Ok (Ok ())` under `hS`, `hH`, and `hB`! -/
-theorem rust_compact_sign_then_streaming_verify_roundtrip [hs : ServilSignHost] [hv : ServilVerifyHost]
-    (hS : SignBackendSound blincs.blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsSignBackend)
-    (hH : BlincsStreamingProof.StreamHasherSound blincs_verify.blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher)
-    (hB : VerifyBackendSound blincs_verify.blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend)
+    running `CompactSigningKey::from_seed` -> `CompactSigningKey::sign_into` -> streaming
+    `VerifyingKey::verifier` -> `Verifier::update*` -> `Verifier::verify` succeeds with `Ok (Ok ())`! -/
+theorem rust_compact_sign_then_streaming_verify_roundtrip [hs : Blake3CoreSignHost]
+    (hCore : Blake3CoreSignSound)
     (seed opt_rand : Array Std.U8 32#usize) (ctx msg : Slice Std.U8)
     (chunks : List (Slice Std.U8)) (out : Array Std.U8 5972#usize)
     (hchunks : chunks.flatMap sliceToList = sliceToList msg)
     (hctx : ctx.val.length ≤ 255)
     (hmsg : 10 + ctx.val.length + msg.val.length ≤ 1024 * (2 ^ 54 - 1))
-    (hmsg_u : 2 + ctx.val.length + msg.val.length ≤ Usize.max) :
+    (hmsg_u : 10 + ctx.val.length + msg.val.length ≤ Usize.max) :
     (do
       let csk ← blincs.compact.CompactSigningKey.from_seed seed
       let sig ← blincs.compact.CompactSigningKey.sign_into csk opt_rand ctx msg out
@@ -2634,12 +2634,12 @@ theorem rust_compact_sign_then_streaming_verify_roundtrip [hs : ServilSignHost] 
         let v1 ← BlincsStreamingProof.feedVerifier v chunks
         blincs_verify.Verifier.verify v1) ⦃ res =>
       res = core.result.Result.Ok () ⦄ := by
-  step with rust_compact_from_seed_spec hS seed as ⟨csk, hcsk⟩
-  step with rust_compact_sign_into_spec hS seed csk hcsk opt_rand ctx msg out hctx hmsg hmsg_u as ⟨sig, _, hspec⟩
+  step with rust_compact_from_seed_spec hCore seed as ⟨csk, hcsk⟩
+  step with rust_compact_sign_into_spec hCore seed csk hcsk opt_rand ctx msg out hctx hmsg hmsg_u as ⟨sig, _, hspec⟩
   have hlen_stream : 2 + ctx.val.length + (chunks.flatMap sliceToList).length ≤ 1024 * (2 ^ 54 - 1) := by
     rw [hchunks]; simp [sliceToList]; omega
   exact WP.spec_mono
-    (BlincsStreamingProof.rust_verifying_key_streaming_verifier_iff_spec hH hB csk.vk ctx (Array.to_slice sig) chunks hlen_stream)
+    (BlincsStreamingProof.rust_verifying_key_streaming_verifier_iff_spec hCore.verify csk.vk ctx (Array.to_slice sig) chunks hlen_stream)
     (fun res hiff => hiff.mpr (by rw [hchunks]; simpa [sliceToList, bytesToList] using hspec))
 
 end BlincsSignerProof

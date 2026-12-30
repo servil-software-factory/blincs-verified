@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Live planted Rust source fault controls for the flagship `blincs_verify` + `CompactSigningKey` Lean 4 proofs.
+# Live planted Rust source fault controls for the flagship `blincs_verify` + `CompactSigningKey` +
+# `crates/blincs-verify-kernels/src/servil.rs` Lean 4 proofs.
 #
-# For each of 20 realistic cryptographic bugs injected into a disposable copy of
+# For each of 30 realistic cryptographic bugs injected into a disposable copy of
 # `crates/blincs-verify`, `crates/blincs-verify-kernels`, and `src/`, this script runs:
 #   1. Live Charon -> Aeneas extraction (`extract_verify.sh` or `extract_signer.sh`) on the mutated Rust crate
 #   2. Lean 4.36.0 compilation of the extracted module + target proof chain
@@ -68,26 +69,36 @@ LEANEOF
 
 # Controls: id ~ rel_rust_file ~ old_snippet ~ new_snippet ~ proof_chain_csv ~ desc ~ kind(verify|signer)
 CONTROLS=(
-  "ctrl1_ctx_len_bypass~crates/blincs-verify/src/shape.rs~pub const MAX_CTX_LEN: usize = 255;~pub const MAX_CTX_LEN: usize = 256;~BackendContract,ShapeAndTweaksProof,CodingProof,EndToEndFlagshipProof~MAX_CTX_LEN 255->256 framing bypass~verify"
+  "ctrl1_ctx_len_bypass~crates/blincs-verify/src/shape.rs~pub const MAX_CTX_LEN: usize = 255;~pub const MAX_CTX_LEN: usize = 256;~BackendContract,ServilVerifyProof,ShapeAndTweaksProof,CodingProof,EndToEndFlagshipProof~MAX_CTX_LEN 255->256 framing bypass~verify"
   "ctrl2_tweak_domain_sep~crates/blincs-verify/src/shape.rs~pub const T_K_MSG: u64 = t_kdf(0xC, 0);~pub const T_K_MSG: u64 = t_kdf(0xD, 0);~BackendContract,ShapeAndTweaksProof~T_K_MSG domain tag 0xC->0xD~verify"
   "ctrl3_shape_version~crates/blincs-verify/src/shape.rs~if ver != 1 {~if ver > 1 {~BackendContract,ShapeAndTweaksProof~Shape::from_bytes accepts version 0~verify"
   "ctrl4_wots_pascal~crates/blincs-verify/src/coding.rs~const INIT_C0: u64 = comb_u64(63, 23);~const INIT_C0: u64 = comb_u64(63, 22);~BackendContract,ShapeAndTweaksProof,CodingProof~WOTS-MT Pascal INIT_C0 C(63,23)->C(63,22)~verify"
-  "ctrl5_wots_wave4_step~crates/blincs-verify/src/verified_path.rs~w_ctr[i4] = wots_ctr(ch_base, b4[i4], 3);~w_ctr[i4] = wots_ctr(ch_base, b4[i4], 2);~BackendContract,ShapeAndTweaksProof,CodingProof,EndToEndFlagshipProof~wots_wave4 step counter 3->2~verify"
+  "ctrl5_wots_wave4_step~crates/blincs-verify/src/verified_path.rs~w_ctr[i4] = wots_ctr(ch_base, b4[i4], 3);~w_ctr[i4] = wots_ctr(ch_base, b4[i4], 2);~BackendContract,ServilVerifyProof,ShapeAndTweaksProof,CodingProof,EndToEndFlagshipProof~wots_wave4 step counter 3->2~verify"
   "ctrl6_base32_pad_malleability~crates/blincs-verify/src/coding.rs~if !valid || (bit_buf & 0x7) != 0 {~if !valid || (bit_buf & 0x3) != 0 {~BackendContract,Base32Proof~Base32 trailing 3-bit canonical pad check weakened (0x7->0x3)~verify"
-  "ctrl7_threshold_strict_two_thirds~crates/blincs-verify/src/quorum.rs~Some(2 * q + (2 * r) / 3 + 1)~Some(2 * q + (2 * r) / 3 + 2)~BackendContract,ShapeAndTweaksProof,CodingProof,EndToEndFlagshipProof,QuorumAndBatchProof~StrictTwoThirds BFT quorum off-by-one (+1->+2)~verify"
-  "ctrl8_quorum_dup_signer_replay~crates/blincs-verify/src/quorum.rs~seen[signer_index] = true;~seen[signer_index] = false;~BackendContract,ShapeAndTweaksProof,CodingProof,EndToEndFlagshipProof,QuorumAndBatchProof~Quorum duplicate-signer replay protection disabled (seen never marked)~verify"
-  "ctrl9_quorum_short_circuit_wrong_reject~crates/blincs-verify/src/quorum.rs~                    } else if !threshold.can_reach(tally.valid_weight + tally.remaining_weight, total_weight) {~                    } else if !threshold.can_reach(tally.valid_weight, total_weight) {~BackendContract,ShapeAndTweaksProof,CodingProof,EndToEndFlagshipProof,QuorumAndBatchProof~Quorum short-circuit drops remaining_weight (false reject)~verify"
-  "ctrl10_stream_ctx_prefix_tag~crates/blincs-verify/src/verified_path.rs~let prefix = [0x00u8, ctx.len() as u8];~let prefix = [0x01u8, ctx.len() as u8];~BackendContract,ShapeAndTweaksProof,CodingProof,EndToEndFlagshipProof,StreamingVerifierProof~Streaming VerifierState mutates 0x00 framing domain byte to 0x01~verify"
-  "ctrl11_signer_c1_cache_gate_bypass~src/compact.rs~if !ok || !B::ct_eq_24(&derived_vk, verifying_key.as_bytes()) {~if !ok || !B::ct_eq_24(verifying_key.as_bytes(), verifying_key.as_bytes()) {~SignerBridge,SignerBackendProof,SignerCoreProof,SignerProof~CompactSigningKey C1 cache commitment gate bypassed~signer"
-  "ctrl12_signer_cache_internal_link_bypass~src/compact.rs~if !B::ct_eq_16(&cache[parent_slot], &expected) {~if !B::ct_eq_16(&cache[parent_slot], &cache[parent_slot]) {~SignerBridge,SignerBackendProof,SignerCoreProof,SignerProof~CompactSigningKey 127-link upper-tree cache integrity check bypassed~signer"
+  "ctrl7_threshold_strict_two_thirds~crates/blincs-verify/src/quorum.rs~Some(2 * q + (2 * r) / 3 + 1)~Some(2 * q + (2 * r) / 3 + 2)~BackendContract,ServilVerifyProof,ShapeAndTweaksProof,CodingProof,EndToEndFlagshipProof,QuorumAndBatchProof~StrictTwoThirds BFT quorum off-by-one (+1->+2)~verify"
+  "ctrl8_quorum_dup_signer_replay~crates/blincs-verify/src/quorum.rs~seen[signer_index] = true;~seen[signer_index] = false;~BackendContract,ServilVerifyProof,ShapeAndTweaksProof,CodingProof,EndToEndFlagshipProof,QuorumAndBatchProof~Quorum duplicate-signer replay protection disabled (seen never marked)~verify"
+  "ctrl9_quorum_short_circuit_wrong_reject~crates/blincs-verify/src/quorum.rs~                    } else if !threshold.can_reach(tally.valid_weight + tally.remaining_weight, total_weight) {~                    } else if !threshold.can_reach(tally.valid_weight, total_weight) {~BackendContract,ServilVerifyProof,ShapeAndTweaksProof,CodingProof,EndToEndFlagshipProof,QuorumAndBatchProof~Quorum short-circuit drops remaining_weight (false reject)~verify"
+  "ctrl10_stream_ctx_prefix_tag~crates/blincs-verify/src/verified_path.rs~let prefix = [0x00u8, ctx.len() as u8];~let prefix = [0x01u8, ctx.len() as u8];~BackendContract,ServilVerifyProof,ShapeAndTweaksProof,CodingProof,EndToEndFlagshipProof,StreamingVerifierProof~Streaming VerifierState mutates 0x00 framing domain byte to 0x01~verify"
+  "ctrl11_signer_c1_cache_gate_bypass~src/compact.rs~if !ok || !B::ct_eq_24(&derived_vk, verifying_key.as_bytes()) {~if !ok || !B::ct_eq_24(verifying_key.as_bytes(), verifying_key.as_bytes()) {~SignerBridge,SignerBackendProof,ServilSignerProof,SignerCoreProof,SignerProof~CompactSigningKey C1 cache commitment gate bypassed~signer"
+  "ctrl12_signer_cache_internal_link_bypass~src/compact.rs~if !B::ct_eq_16(&cache[parent_slot], &expected) {~if !B::ct_eq_16(&cache[parent_slot], &cache[parent_slot]) {~SignerBridge,SignerBackendProof,ServilSignerProof,SignerCoreProof,SignerProof~CompactSigningKey 127-link upper-tree cache integrity check bypassed~signer"
   "ctrl13_signer_wots_cut_off_by_one~src/one_time.rs~if v[c0] == 4 {~if v[c0] == 3 {~SignerBridge,SignerBackendProof,SignerCoreProof~WOTS_SignCapture step-0 cut v[c0]==4 mutated to 3~signer"
   "ctrl14_signer_fors_sibling_xor_dropped~src/few_time.rs~if u == ((target >> h) ^ 1) {~if u == (target >> h) {~SignerBridge,SignerBackendProof,SignerCoreProof~FORS merkle_push_fors sibling XOR ^1 dropped~signer"
   "ctrl15_signer_kdf_sk_tree_tag~src/params.rs~let sk_tree = B::thash32_in36(&master_seed, &p_s4, T_SK_TREE);~let sk_tree = B::thash32_in36(&master_seed, &p_s4, T_SK_TREE ^ T_SK_TREE ^ T_SK_PRF);~SignerBridge,SignerBackendProof,SignerCoreProof~SecretKey::derive_with collapses T_SK_TREE onto T_SK_PRF~signer"
-  "ctrl16_signer_glitch_double_exec_bypass~src/lib.rs~if !ct_eq_bytes(sig, other) {~if false && !ct_eq_bytes(sig, other) {~SignerBridge,SignerBackendProof,SignerCoreProof,SignerProof~Shared pre-release gate glitch-hardening double-execution check bypassed~signer"
-  "ctrl17_signer_stream_toctou_bypass~src/content.rs~if self.len1 != self.len2 || !ct_eq_bytes(&self.d_salt1, &d_salt2) {~if self.len1 != self.len2 || !ct_eq_bytes(&self.d_salt1, &self.d_salt1) {~SignerBridge,SignerBackendProof,SignerCoreProof,SignerProof,StreamingSignerProof~Streaming signer pass-1/pass-2 TOCTOU D_salt check bypassed~signer"
-  "ctrl18_signer_stream_msg_prefix_tag~src/content.rs~let msg_prefix = [0x00u8, ctx.len() as u8];~let msg_prefix = [0x01u8, ctx.len() as u8];~SignerBridge,SignerBackendProof,SignerCoreProof,SignerProof,StreamingSignerProof~Streaming signer D_msg 0x00 framing domain byte mutated to 0x01~signer"
-  "ctrl19_host_validate_volatile_bypass~src/params.rs~if shape.has_e_hi() {~if false && shape.has_e_hi() {~SignerBridge,SignerBackendProof,SignerCoreProof,SignerProof,StreamingSignerProof~Host SigningKey validate_host_shape allows non-Volatile has_e_hi=true~signer"
-  "ctrl20_shared_prerelease_gate_bypass~src/lib.rs~B::ct_eq_24(&candidate_vk, vk)~true~SignerBridge,SignerBackendProof,SignerCoreProof,SignerProof~Shared all-shape pre-release VerifyCore gate bypassed~signer"
+  "ctrl16_signer_glitch_double_exec_bypass~src/lib.rs~if !ct_eq_bytes(sig, other) {~if false && !ct_eq_bytes(sig, other) {~SignerBridge,SignerBackendProof,ServilSignerProof,SignerCoreProof,SignerProof~Shared pre-release gate glitch-hardening double-execution check bypassed~signer"
+  "ctrl17_signer_stream_toctou_bypass~src/content.rs~if self.len1 != self.len2 || !ct_eq_bytes(&self.d_salt1, &d_salt2) {~if self.len1 != self.len2 || !ct_eq_bytes(&self.d_salt1, &self.d_salt1) {~SignerBridge,SignerBackendProof,ServilSignerProof,SignerCoreProof,SignerProof,StreamingSignerProof~Streaming signer pass-1/pass-2 TOCTOU D_salt check bypassed~signer"
+  "ctrl18_signer_stream_msg_prefix_tag~src/content.rs~let msg_prefix = [0x00u8, ctx.len() as u8];~let msg_prefix = [0x01u8, ctx.len() as u8];~SignerBridge,SignerBackendProof,ServilSignerProof,SignerCoreProof,SignerProof,StreamingSignerProof~Streaming signer D_msg 0x00 framing domain byte mutated to 0x01~signer"
+  "ctrl19_host_validate_volatile_bypass~src/params.rs~if shape.has_e_hi() {~if false && shape.has_e_hi() {~SignerBridge,SignerBackendProof,ServilSignerProof,SignerCoreProof,SignerProof,StreamingSignerProof~Host SigningKey validate_host_shape allows non-Volatile has_e_hi=true~signer"
+  "ctrl20_shared_prerelease_gate_bypass~src/lib.rs~B::ct_eq_24(&candidate_vk, vk)~true~SignerBridge,SignerBackendProof,ServilSignerProof,SignerCoreProof,SignerProof~Shared all-shape pre-release VerifyCore gate bypassed~signer"
+  "ctrl21_servil_vk_domain~crates/blincs-verify-kernels/src/servil.rs~const VK_DOMAIN: [u8; 12] = *b\"BLINCS-VK-v1\";~const VK_DOMAIN: [u8; 12] = *b\"BLINCS-VK-v2\";~BackendContract,ServilVerifyProof~servil.rs VK_DOMAIN tag v1->v2~verify"
+  "ctrl22_servil_ct_eq_24_trunc~crates/blincs-verify-kernels/src/servil.rs~while i < 24 {~while i < 23 {~BackendContract,ServilVerifyProof~servil.rs ct_eq_24 truncates comparison loop (24->23)~verify"
+  "ctrl23_servil_d_msg_short_domain~crates/blincs-verify-kernels/src/servil.rs~blk[0] = 0x00;~blk[0] = 0x01;~BackendContract,ServilVerifyProof~servil.rs hash_d_msg_framed <=64B fast path mutates 0x00 domain byte to 0x01~verify"
+  "ctrl24_servil_d_salt_mid_domain~crates/blincs-verify-kernels/src/servil.rs~buf[8] = 0x00;~buf[8] = 0x01;~SignerBridge,SignerBackendProof,ServilSignerProof~servil.rs hash_d_salt_framed <=1024B path mutates 0x00 domain byte to 0x01~signer"
+  "ctrl25_servil_wots_step4_count~crates/blincs-verify-kernels/src/servil.rs~Compressor::new(Mode::Keyed(p)).on_this_core().compress_chains_16_strided_trunc16(raw, base_ctr, 4, 4, &mut out);~Compressor::new(Mode::Keyed(p)).on_this_core().compress_chains_16_strided_trunc16(raw, base_ctr, 4, 3, &mut out);~SignerBridge,SignerBackendProof,ServilSignerProof~servil.rs wots_chains_64_step4 step count mutated 4->3~signer"
+  "ctrl26_servil_fors_prf_ctr~crates/blincs-verify-kernels/src/servil.rs~Compressor::new(Mode::Keyed(sk_tree)).on_this_core().compress_counter_range(&[], base_ctr, &mut pairs[..2]);~Compressor::new(Mode::Keyed(sk_tree)).on_this_core().compress_counter_range(&[], base_ctr ^ 1, &mut pairs[..2]);~SignerBridge,SignerBackendProof,ServilSignerProof~servil.rs fors_prf_4 counter base_ctr mutated to base_ctr ^ 1~signer"
+  "ctrl27_servil_d_salt_long_domain~crates/blincs-verify-kernels/src/servil.rs~        h.update(&[0u8, 0, 0, 0, 0, 0, 0, 0, 0x00, ctx.len() as u8]);~        h.update(&[0u8, 0, 0, 0, 0, 0, 0, 0, 0x01, ctx.len() as u8]);~SignerBridge,SignerBackendProof,ServilSignerProof~servil.rs hash_d_salt_framed >1024B streaming path mutates 0x00 domain byte to 0x01~signer"
+  "ctrl28_servil_d_msg_mid_domain~crates/blincs-verify-kernels/src/servil.rs~            buf[0] = 0x00;~            buf[0] = 0x01;~BackendContract,ServilVerifyProof~servil.rs hash_d_msg_framed <=1024B TreeHasher path mutates 0x00 domain byte to 0x01~verify"
+  "ctrl29_servil_d_msg_long_domain~crates/blincs-verify-kernels/src/servil.rs~        h.update(&[0x00, ctx.len() as u8]);~        h.update(&[0x01, ctx.len() as u8]);~BackendContract,ServilVerifyProof~servil.rs hash_d_msg_framed >1024B streaming path mutates 0x00 domain byte to 0x01~verify"
+  "ctrl30_servil_stream_hasher_update~crates/blincs-verify-kernels/src/servil.rs~        self.0.update(input);~        self.0.update(&[]);~SignerBridge,SignerBackendProof,ServilSignerProof~servil.rs ServilStreamHasher::update drops input slice~signer"
 )
 
 run_one_control() {
@@ -121,13 +132,15 @@ PY
     extract_script="$SCRIPT_DIR/extract_signer.sh"
     cp "$SCRIPT_DIR"/BlincsVerify/*.olean "$ldir/BlincsVerify/"
     cp "$SCRIPT_DIR"/BlincsFlagshipVerify.olean "$SCRIPT_DIR"/BlincsSpec.olean \
-       "$SCRIPT_DIR"/BackendContract.olean "$SCRIPT_DIR"/ShapeAndTweaksProof.olean \
+       "$SCRIPT_DIR"/BackendContract.olean "$SCRIPT_DIR"/ServilVerifyProof.olean \
+       "$SCRIPT_DIR"/ShapeAndTweaksProof.olean \
        "$SCRIPT_DIR"/CodingProof.olean "$SCRIPT_DIR"/EndToEndFlagshipProof.olean \
        "$SCRIPT_DIR"/Base32Proof.olean "$SCRIPT_DIR"/QuorumAndBatchProof.olean \
        "$SCRIPT_DIR"/StreamingVerifierProof.olean "$SCRIPT_DIR"/SignerSpec.olean "$ldir/"
     cp "$SCRIPT_DIR"/BlincsSigner/TypesExternal.lean "$SCRIPT_DIR"/BlincsSigner/FunsExternal.lean "$ldir/BlincsSigner/"
     cp "$SCRIPT_DIR"/BlincsSignerVerify.lean "$ldir/"
     cp "$SCRIPT_DIR"/SignerBridge.lean "$SCRIPT_DIR"/SignerBackendProof.lean \
+       "$SCRIPT_DIR"/ServilSignerProof.lean \
        "$SCRIPT_DIR"/SignerCoreProof.lean "$SCRIPT_DIR"/SignerProof.lean \
        "$SCRIPT_DIR"/StreamingSignerProof.lean "$ldir/"
     base_mods=(BlincsSigner/TypesExternal BlincsSigner/Types BlincsSigner/FunsExternal BlincsSigner/Funs BlincsSignerVerify)
@@ -135,7 +148,8 @@ PY
     cp "$SCRIPT_DIR"/BlincsSpec.olean "$SCRIPT_DIR"/BlincsSpec.lean "$ldir/"
     cp "$SCRIPT_DIR"/BlincsVerify/TypesExternal.lean "$SCRIPT_DIR"/BlincsVerify/FunsExternal.lean "$ldir/BlincsVerify/"
     cp "$SCRIPT_DIR"/BlincsFlagshipVerify.lean "$ldir/"
-    cp "$SCRIPT_DIR"/BackendContract.lean "$SCRIPT_DIR"/ShapeAndTweaksProof.lean \
+    cp "$SCRIPT_DIR"/BackendContract.lean "$SCRIPT_DIR"/ServilVerifyProof.lean \
+       "$SCRIPT_DIR"/ShapeAndTweaksProof.lean \
        "$SCRIPT_DIR"/CodingProof.lean "$SCRIPT_DIR"/EndToEndFlagshipProof.lean \
        "$SCRIPT_DIR"/Base32Proof.lean "$SCRIPT_DIR"/QuorumAndBatchProof.lean \
        "$SCRIPT_DIR"/StreamingVerifierProof.lean "$ldir/"
@@ -277,7 +291,7 @@ PY
 }
 
 MAX_JOBS="${MAX_JOBS:-4}"
-echo "=== Running 20/20 Live Planted Rust Fault Controls (10 Verifier + 10 Signer/Host, MAX_JOBS=${MAX_JOBS}: Charon -> Aeneas -> Lean 4) ==="
+echo "=== Running 30/30 Live Planted Rust Fault Controls (10 Verifier + 10 Signer/Host + 10 servil.rs Adapter, MAX_JOBS=${MAX_JOBS}: Charon -> Aeneas -> Lean 4) ==="
 FAIL=0
 PIDS=()
 NAMES=()
@@ -308,4 +322,4 @@ if [[ "$FAIL" -ne 0 ]]; then
   echo "ERROR: One or more planted Rust fault controls FAILED!" >&2
   exit 1
 fi
-echo "=== ALL 20/20 LIVE PLANTED RUST FAULT CONTROLS PASSED (20/20 REJECTED)!! ==="
+echo "=== ALL 30/30 LIVE PLANTED RUST FAULT CONTROLS PASSED (30/30 REJECTED)!! ==="

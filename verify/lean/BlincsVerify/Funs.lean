@@ -24,7 +24,569 @@ noncomputable section
 set_option linter.concreteInstances false
 namespace blincs_verify
 
-variable [ServilVerifyHost]
+variable [Blake3CoreVerifyHost]
+
+/-- [blincs_verify_kernels::servil::VK_DOMAIN]
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 14:0-14:25
+    Name pattern: [blincs_verify_kernels::servil::VK_DOMAIN] -/
+@[global_simps, irreducible, rust_const
+  "blincs_verify_kernels::servil::VK_DOMAIN"]
+def blincs_verify_kernels.servil.VK_DOMAIN : Array Std.U8 12#usize :=
+  Array.make 12#usize [
+    66#u8, 76#u8, 73#u8, 78#u8, 67#u8, 83#u8, 45#u8, 86#u8, 75#u8, 45#u8,
+    118#u8, 49#u8
+    ]
+
+/-- [blincs_verify_kernels::servil::init]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 20:0-20:9
+    Name pattern: [blincs_verify_kernels::servil::init] -/
+@[rust_fun "blincs_verify_kernels::servil::init"]
+def blincs_verify_kernels.servil.init : Result Unit := do
+  blake3_servil_core.initialize
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::hash_d_msg_framed]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 149:4-149:78
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::hash_d_msg_framed]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::hash_d_msg_framed"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.hash_d_msg_framed
+  (k_msg : Array Std.U8 32#usize) (ctx : Slice Std.U8) (msg : Slice Std.U8) :
+  Result (Array Std.U8 32#usize)
+  := do
+  let i := Slice.len ctx
+  massert (i <= 255#usize)
+  blincs_verify_kernels.servil.init
+  let i1 := Slice.len ctx
+  let prefix_len ← 2#usize + i1
+  let i2 := Slice.len msg
+  let tot ← prefix_len + i2
+  if tot <= 64#usize
+  then
+    let blk := Array.repeat 64#usize 0#u8
+    let blk1 ← Array.update blk 0#usize 0#u8
+    let i3 := Slice.len ctx
+    let i4 ← lift (UScalar.cast .U8 i3)
+    let blk2 ← Array.update blk1 1#usize i4
+    let (s, index_mut_back) ←
+      core.array.Array.index_mut (core.ops.index.IndexMutSlice
+        (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) blk2
+        { start := 2#usize, «end» := prefix_len }
+    let s1 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s ctx
+    let blk3 := index_mut_back s1
+    let (s2, index_mut_back1) ←
+      core.array.Array.index_mut (core.ops.index.IndexMutSlice
+        (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) blk3
+        { start := prefix_len, «end» := tot }
+    let s3 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s2 msg
+    let c ←
+      blake3_servil_core.throughput.Compressor.new
+        (blake3_servil_core.Mode.Keyed k_msg)
+    let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+    let blk4 := index_mut_back1 s3
+    let s4 ←
+      core.array.Array.index (core.ops.index.IndexSlice
+        (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)) blk4
+        { «end» := tot }
+    let h ← blake3_servil_core.throughput.Compressor.compress_at c1 s4 0#u64
+    blake3_servil_core.Hash.as_bytes h
+  else
+    if tot <= 1024#usize
+    then
+      let buf := Array.repeat 1024#usize 0#u8
+      let buf1 ← Array.update buf 0#usize 0#u8
+      let i3 := Slice.len ctx
+      let i4 ← lift (UScalar.cast .U8 i3)
+      let buf2 ← Array.update buf1 1#usize i4
+      let (s, index_mut_back) ←
+        core.array.Array.index_mut (core.ops.index.IndexMutSlice
+          (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) buf2
+          { start := 2#usize, «end» := prefix_len }
+      let s1 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s ctx
+      let buf3 := index_mut_back s1
+      let (s2, index_mut_back1) ←
+        core.array.Array.index_mut (core.ops.index.IndexMutSlice
+          (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) buf3
+          { start := prefix_len, «end» := tot }
+      let s3 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s2 msg
+      let th ←
+        blake3_servil_core.throughput.TreeHasher.new
+          (blake3_servil_core.Mode.Keyed k_msg)
+      let th1 ← blake3_servil_core.throughput.TreeHasher.on_this_core th
+      let buf4 := index_mut_back1 s3
+      let s4 ←
+        core.array.Array.index (core.ops.index.IndexSlice
+          (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)) buf4
+          { «end» := tot }
+      let h ← blake3_servil_core.throughput.TreeHasher.hash th1 s4
+      blake3_servil_core.Hash.as_bytes h
+    else
+      let i3 ← lift (UScalar.cast .U64 tot)
+      let h ←
+        blake3_servil_core.incremental.Hasher.new
+          (blake3_servil_core.Mode.Keyed k_msg) (some i3)
+      let i4 := Slice.len ctx
+      let i5 ← lift (UScalar.cast .U8 i4)
+      let s ← lift (Array.to_slice (Array.make 2#usize [ 0#u8, i5 ]))
+      let (h1, update_back) ←
+        blake3_servil_core.incremental.Hasher.update h s
+      let h2 := update_back h1
+      let (h3, update_back1) ←
+        blake3_servil_core.incremental.Hasher.update h2 ctx
+      let h4 := update_back1 h3
+      let (h5, update_back2) ←
+        blake3_servil_core.incremental.Hasher.update h4 msg
+      let h6 := update_back2 h5
+      let h7 ← blake3_servil_core.incremental.Hasher.finalize h6
+      blake3_servil_core.Hash.as_bytes h7
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash16_quad16_x4]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 140:4-140:98
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_quad16_x4]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_quad16_x4"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_quad16_x4
+  (key : Array Std.U8 32#usize)
+  (mid16 : Array (Array Std.U8 16#usize) 16#usize)
+  (ctrs : Array Std.U64 4#usize) :
+  Result (Array (Array Std.U8 16#usize) 4#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let s ← lift (Array.to_slice mid16)
+  let s1 ← core.slice.SliceArray.as_flattened s
+  let (quads, _) ← core.slice.Slice.as_chunks 64#usize s1
+  let a := Array.repeat 16#usize 0#u8
+  let out := Array.repeat 4#usize a
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s2 ←
+    core.slice.index.Slice.index (core.slice.index.SliceIndexRangeToUsizeSlice
+      (Array Std.U8 64#usize)) quads { «end» := 4#usize }
+  let s3 ← lift (Array.to_slice ctrs)
+  let (s4, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s5 ←
+    blake3_servil_core.throughput.Compressor.compress_many_at_trunc16 c1 s2 s3
+      s4
+  ok (to_slice_mut_back s5)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash16_quad64_x16]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 131:4-131:100
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_quad64_x16]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_quad64_x16"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_quad64_x16
+  (key : Array Std.U8 32#usize) (ends : Array (Array Std.U8 16#usize) 64#usize)
+  (ctrs : Array Std.U64 16#usize) :
+  Result (Array (Array Std.U8 16#usize) 16#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let s ← lift (Array.to_slice ends)
+  let s1 ← core.slice.SliceArray.as_flattened s
+  let (quads, _) ← core.slice.Slice.as_chunks 64#usize s1
+  let a := Array.repeat 16#usize 0#u8
+  let out := Array.repeat 16#usize a
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s2 ←
+    core.slice.index.Slice.index (core.slice.index.SliceIndexRangeToUsizeSlice
+      (Array Std.U8 64#usize)) quads { «end» := 16#usize }
+  let s3 ← lift (Array.to_slice ctrs)
+  let (s4, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s5 ←
+    blake3_servil_core.throughput.Compressor.compress_many_at_trunc16 c1 s2 s3
+      s4
+  ok (to_slice_mut_back s5)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash16_in16_x23]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 123:4-123:100
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in16_x23]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in16_x23"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in16_x23
+  (key : Array Std.U8 32#usize)
+  (inputs : Array (Array Std.U8 16#usize) 23#usize)
+  (ctrs : Array Std.U64 23#usize) :
+  Result (Array (Array Std.U8 16#usize) 23#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let a := Array.repeat 16#usize 0#u8
+  let out := Array.repeat 23#usize a
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice inputs)
+  let s1 ← lift (Array.to_slice ctrs)
+  let (s2, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s3 ←
+    blake3_servil_core.throughput.Compressor.compress_many_at_trunc16 c1 s s1
+      s2
+  ok (to_slice_mut_back s3)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash16_in16_x22]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 115:4-115:100
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in16_x22]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in16_x22"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in16_x22
+  (key : Array Std.U8 32#usize)
+  (inputs : Array (Array Std.U8 16#usize) 22#usize)
+  (ctrs : Array Std.U64 22#usize) :
+  Result (Array (Array Std.U8 16#usize) 22#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let a := Array.repeat 16#usize 0#u8
+  let out := Array.repeat 22#usize a
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice inputs)
+  let s1 ← lift (Array.to_slice ctrs)
+  let (s2, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s3 ←
+    blake3_servil_core.throughput.Compressor.compress_many_at_trunc16 c1 s s1
+      s2
+  ok (to_slice_mut_back s3)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash16_in32_x11]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 107:4-107:100
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in32_x11]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in32_x11"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in32_x11
+  (key : Array Std.U8 32#usize)
+  (inputs : Array (Array Std.U8 32#usize) 11#usize)
+  (ctrs : Array Std.U64 11#usize) :
+  Result (Array (Array Std.U8 16#usize) 11#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let a := Array.repeat 16#usize 0#u8
+  let out := Array.repeat 11#usize a
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice inputs)
+  let s1 ← lift (Array.to_slice ctrs)
+  let (s2, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s3 ←
+    blake3_servil_core.throughput.Compressor.compress_many_at_trunc16 c1 s s1
+      s2
+  ok (to_slice_mut_back s3)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash16_in16_x11]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 99:4-99:100
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in16_x11]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in16_x11"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in16_x11
+  (key : Array Std.U8 32#usize)
+  (inputs : Array (Array Std.U8 16#usize) 11#usize)
+  (ctrs : Array Std.U64 11#usize) :
+  Result (Array (Array Std.U8 16#usize) 11#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let a := Array.repeat 16#usize 0#u8
+  let out := Array.repeat 11#usize a
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice inputs)
+  let s1 ← lift (Array.to_slice ctrs)
+  let (s2, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s3 ←
+    blake3_servil_core.throughput.Compressor.compress_many_at_trunc16 c1 s s1
+      s2
+  ok (to_slice_mut_back s3)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::ct_eq_24]: loop body 0:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 91:8-94:9
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::ct_eq_24]
+    Visibility: public -/
+@[rust_loop_body, rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::ct_eq_24"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.ct_eq_24_loop.body
+  (a : Array Std.U8 24#usize) (b : Array Std.U8 24#usize) (diff : Std.U8)
+  (i : Std.Usize) :
+  Result (ControlFlow (Std.U8 × Std.Usize) Std.U8)
+  := do
+  if i < 24#usize
+  then
+    let i1 ← Array.index_usize a i
+    let i2 ← Array.index_usize b i
+    let i3 ← lift (i1 ^^^ i2)
+    let diff1 ← lift (diff ||| i3)
+    let i4 ← i + 1#usize
+    ok (cont (diff1, i4))
+  else ok (done diff)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::ct_eq_24]: loop 0:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 91:8-94:9
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::ct_eq_24]
+    Visibility: public -/
+@[rust_loop, rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::ct_eq_24"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.ct_eq_24_loop
+  (a : Array Std.U8 24#usize) (b : Array Std.U8 24#usize) (diff : Std.U8)
+  (i : Std.Usize) :
+  Result Std.U8
+  := do
+  loop
+    (fun (diff1, i1) =>
+      blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.ct_eq_24_loop.body
+      a b diff1 i1)
+    (diff, i)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::ct_eq_24]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 88:4-88:51
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::ct_eq_24]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::ct_eq_24"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.ct_eq_24
+  (a : Array Std.U8 24#usize) (b : Array Std.U8 24#usize) : Result Bool := do
+  let diff ←
+    blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.ct_eq_24_loop
+      a b 0#u8 0#usize
+  let i ← core.hint.black_box diff
+  ok (i = 0#u8)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::vk_commit_24]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 74:4-74:79
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::vk_commit_24]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::vk_commit_24"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.vk_commit_24
+  (p : Array Std.U8 32#usize) (root : Array Std.U8 16#usize)
+  (shape4 : Array Std.U8 4#usize) :
+  Result (Array Std.U8 24#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let blk := Array.repeat 64#usize 0#u8
+  let (s, index_mut_back) ←
+    core.array.Array.index_mut (core.ops.index.IndexMutSlice
+      (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) blk
+      { start := 0#usize, «end» := 12#usize }
+  let s1 ← lift (Array.to_slice blincs_verify_kernels.servil.VK_DOMAIN)
+  let s2 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s s1
+  let blk1 := index_mut_back s2
+  let (s3, index_mut_back1) ←
+    core.array.Array.index_mut (core.ops.index.IndexMutSlice
+      (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) blk1
+      { start := 12#usize, «end» := 44#usize }
+  let s4 ← lift (Array.to_slice p)
+  let s5 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s3 s4
+  let blk2 := index_mut_back1 s5
+  let (s6, index_mut_back2) ←
+    core.array.Array.index_mut (core.ops.index.IndexMutSlice
+      (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) blk2
+      { start := 44#usize, «end» := 60#usize }
+  let s7 ← lift (Array.to_slice root)
+  let s8 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s6 s7
+  let blk3 := index_mut_back2 s8
+  let (s9, index_mut_back3) ←
+    core.array.Array.index_mut (core.ops.index.IndexMutSlice
+      (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) blk3
+      { start := 60#usize, «end» := 64#usize }
+  let s10 ← lift (Array.to_slice shape4)
+  let s11 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s9 s10
+  let c ←
+    blake3_servil_core.throughput.Compressor.new blake3_servil_core.Mode.Plain
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let blk4 := index_mut_back3 s11
+  let s12 ← lift (Array.to_slice blk4)
+  let h ← blake3_servil_core.throughput.Compressor.compress_at c1 s12 0#u64
+  let full ← blake3_servil_core.Hash.as_bytes h
+  let out := Array.repeat 24#usize 0#u8
+  let (s13, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s14 ←
+    core.array.Array.index (core.ops.index.IndexSlice
+      (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)) full
+      { «end» := 24#usize }
+  let s15 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s13 s14
+  ok (to_slice_mut_back s15)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash32_in64]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 68:4-68:79
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash32_in64]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash32_in64"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash32_in64
+  (key : Array Std.U8 32#usize) (input : Array Std.U8 64#usize)
+  (counter : Std.U64) :
+  Result (Array Std.U8 32#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice input)
+  let h ← blake3_servil_core.throughput.Compressor.compress_at c1 s counter
+  blake3_servil_core.Hash.as_bytes h
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash32_in60]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 62:4-62:79
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash32_in60]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash32_in60"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash32_in60
+  (key : Array Std.U8 32#usize) (input : Array Std.U8 60#usize)
+  (counter : Std.U64) :
+  Result (Array Std.U8 32#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice input)
+  let h ← blake3_servil_core.throughput.Compressor.compress_at c1 s counter
+  blake3_servil_core.Hash.as_bytes h
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash16_in64]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 53:4-53:79
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in64]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in64"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in64
+  (key : Array Std.U8 32#usize) (input : Array Std.U8 64#usize)
+  (counter : Std.U64) :
+  Result (Array Std.U8 16#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice input)
+  let h ← blake3_servil_core.throughput.Compressor.compress_at c1 s counter
+  let full ← blake3_servil_core.Hash.as_bytes h
+  let out := Array.repeat 16#usize 0#u8
+  let (s1, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s2 ←
+    core.array.Array.index (core.ops.index.IndexSlice
+      (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)) full
+      { «end» := 16#usize }
+  let s3 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s1 s2
+  ok (to_slice_mut_back s3)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash16_in48]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 44:4-44:79
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in48]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in48"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in48
+  (key : Array Std.U8 32#usize) (input : Array Std.U8 48#usize)
+  (counter : Std.U64) :
+  Result (Array Std.U8 16#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice input)
+  let h ← blake3_servil_core.throughput.Compressor.compress_at c1 s counter
+  let full ← blake3_servil_core.Hash.as_bytes h
+  let out := Array.repeat 16#usize 0#u8
+  let (s1, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s2 ←
+    core.array.Array.index (core.ops.index.IndexSlice
+      (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)) full
+      { «end» := 16#usize }
+  let s3 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s1 s2
+  ok (to_slice_mut_back s3)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash16_in32]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 35:4-35:79
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in32]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in32"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in32
+  (key : Array Std.U8 32#usize) (input : Array Std.U8 32#usize)
+  (counter : Std.U64) :
+  Result (Array Std.U8 16#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice input)
+  let h ← blake3_servil_core.throughput.Compressor.compress_at c1 s counter
+  let full ← blake3_servil_core.Hash.as_bytes h
+  let out := Array.repeat 16#usize 0#u8
+  let (s1, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s2 ←
+    core.array.Array.index (core.ops.index.IndexSlice
+      (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)) full
+      { «end» := 16#usize }
+  let s3 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s1 s2
+  ok (to_slice_mut_back s3)
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}::thash16_in16]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 26:4-26:79
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in16]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::VerifyBackend<blincs_verify_kernels::servil::Blake3ServilBackend>}::thash16_in16"]
+def
+  blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.thash16_in16
+  (key : Array Std.U8 32#usize) (input : Array Std.U8 16#usize)
+  (counter : Std.U64) :
+  Result (Array Std.U8 16#usize)
+  := do
+  blincs_verify_kernels.servil.init
+  let c ←
+    blake3_servil_core.throughput.Compressor.new (blake3_servil_core.Mode.Keyed
+      key)
+  let c1 ← blake3_servil_core.throughput.Compressor.on_this_core c
+  let s ← lift (Array.to_slice input)
+  let h ← blake3_servil_core.throughput.Compressor.compress_at c1 s counter
+  let full ← blake3_servil_core.Hash.as_bytes h
+  let out := Array.repeat 16#usize 0#u8
+  let (s1, to_slice_mut_back) ← lift (Array.to_slice_mut out)
+  let s2 ←
+    core.array.Array.index (core.ops.index.IndexSlice
+      (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)) full
+      { «end» := 16#usize }
+  let s3 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s1 s2
+  ok (to_slice_mut_back s3)
 
 /-- Trait implementation: [blincs_verify_kernels::servil::{impl blincs_verify_kernels::VerifyBackend for blincs_verify_kernels::servil::Blake3ServilBackend}]
     Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 24:0-24:42
@@ -66,6 +628,54 @@ def
   hash_d_msg_framed :=
     blincs_verify_kernels.servil.Blake3ServilBackend.Insts.Blincs_verify_kernelsVerifyBackend.hash_d_msg_framed
 }
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::StreamHasher for blincs_verify_kernels::servil::ServilStreamHasher}::finalize]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 195:4-195:34
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::StreamHasher<blincs_verify_kernels::servil::ServilStreamHasher>}::finalize]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::StreamHasher<blincs_verify_kernels::servil::ServilStreamHasher>}::finalize"]
+def
+  blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher.finalize
+  (self : blincs_verify_kernels.servil.ServilStreamHasher) :
+  Result (Array Std.U8 32#usize)
+  := do
+  let h ← blake3_servil_core.incremental.Hasher.finalize self
+  blake3_servil_core.Hash.as_bytes h
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::StreamHasher for blincs_verify_kernels::servil::ServilStreamHasher}::update]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 190:4-190:38
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::StreamHasher<blincs_verify_kernels::servil::ServilStreamHasher>}::update]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::StreamHasher<blincs_verify_kernels::servil::ServilStreamHasher>}::update"]
+def
+  blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher.update
+  (self : blincs_verify_kernels.servil.ServilStreamHasher)
+  (input : Slice Std.U8) :
+  Result blincs_verify_kernels.servil.ServilStreamHasher
+  := do
+  let (h, update_back) ←
+    blake3_servil_core.incremental.Hasher.update self input
+  let h1 := update_back h
+  ok h1
+
+/-- [blincs_verify_kernels::servil::{impl blincs_verify_kernels::StreamHasher for blincs_verify_kernels::servil::ServilStreamHasher}::new_keyed]:
+    Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 184:4-184:40
+    Name pattern: [blincs_verify_kernels::servil::{blincs_verify_kernels::StreamHasher<blincs_verify_kernels::servil::ServilStreamHasher>}::new_keyed]
+    Visibility: public -/
+@[rust_fun
+  "blincs_verify_kernels::servil::{blincs_verify_kernels::StreamHasher<blincs_verify_kernels::servil::ServilStreamHasher>}::new_keyed"]
+def
+  blincs_verify_kernels.servil.ServilStreamHasher.Insts.Blincs_verify_kernelsStreamHasher.new_keyed
+  (key : Array Std.U8 32#usize) :
+  Result blincs_verify_kernels.servil.ServilStreamHasher
+  := do
+  blake3_servil_core.initialize
+  let h ←
+    blake3_servil_core.incremental.Hasher.new (blake3_servil_core.Mode.Keyed
+      key) none
+  ok h
 
 /-- Trait implementation: [blincs_verify_kernels::servil::{impl blincs_verify_kernels::StreamHasher for blincs_verify_kernels::servil::ServilStreamHasher}]
     Source: 'crates/blincs-verify-kernels/src/servil.rs', lines 182:0-182:40
